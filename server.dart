@@ -48,10 +48,12 @@ class Room {
     if (players.isEmpty || !players.contains(ws)) return;
     if (players.first == ws) {
       rooms.remove(code);
-      for (final p in players.skip(1)) {
+      // Closing a sink can synchronously trigger its onDone callback.
+      final guests = players.sublist(1);
+      players.clear();
+      for (final p in guests) {
         p.sink.close();
       }
-      players.clear();
     } else {
       players.remove(ws);
       game = Game(deck: game.deck);
