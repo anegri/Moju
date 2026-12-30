@@ -1,15 +1,16 @@
+import 'deck.dart';
 import 'game.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 class TableServer {
-  TableServer(this.onState);
+  TableServer(this.onState, {Deck? deck}) : game = Game(deck: deck);
   final void Function(Map<String, dynamic>) onState;
   final code = (100000 + Random.secure().nextInt(900000)).toString();
   final peers = <WebSocket>[];
   HttpServer? server;
-  Game game = Game();
+  Game game;
   bool closed = false;
 
   Future<void> start() async {
@@ -60,7 +61,7 @@ class TableServer {
       onError: (Object _) {},
       onDone: () {
         if (!closed && peers.remove(socket)) {
-          game = Game();
+          game = Game(deck: game.deck);
           publish();
         }
       },

@@ -34,7 +34,17 @@ et à la demande. Ouvrir une exécution puis télécharger les artefacts.
 4. À partir de trois joueurs et jusqu’à huit, l’hôte peut choisir **Distribuer 5 cartes**. Chaque joueur touche **Voir ma main**, puis **Masquer ma main**.
 5. Pour recommencer, fermer la table et en créer une autre. Le départ d’un invité annule la partie en cours.
 
-Le paquet comprend 8 exemples fournis et 56 cartes originales. La partie dure quatre manches.
+La partie dure quatre manches. Utiliser la même version sur tous les téléphones.
+
+## Catalogue et tirage
+
+Le [catalogue](lib/catalog.dart) contient 640 cartes et 1 280 indices distincts, dont huit cartes d’exemple. Il y a 480 bleues, 80 jaunes et 80 rouges. Chaque main de départ comporte une ou deux cartes de pouvoir, également utilisables comme mots ordinaires.
+
+Les deux mots d’une carte offrent deux pistes au choix. Par exemple, avec « Koala / Moderne », on peut jouer « Koala » face à « Australie » et tenter « Eucalyptus », ou « Moderne » face à « Téléphone » et tenter « Smartphone ». Les réponses sont libres.
+
+Chaque main initiale puise dans cinq familles. Une carte propose généralement une qualité et un animal ou un aliment, une autre une action et un lieu. Les trois autres mêlent nature et objets, loisirs et personnages, catégories et vie quotidienne.
+
+La pioche avance à chaque distribution et chaque pénalité. Sa position et son ordre sont mémorisés localement sur le téléphone qui crée la table, y compris pour le solo. Le premier cycle parcourt les 640 cartes sans répétition. Au renouvellement, les 320 dernières cartes sont gardées pour la deuxième moitié du cycle suivant. Changer d’hôte, effacer les données ou désinstaller l’application change l’historique utilisé. Aucun compte n’est nécessaire.
 Chaque invité reçoit uniquement ses cartes. L’hôte effectue la distribution et conserve le paquet en mémoire.
 Utiliser un réseau de confiance. Les échanges WebSocket sur TCP 8732 ne sont pas chiffrés.
 Si la connexion échoue, vérifier les permissions et l’isolation des clients Wi-Fi.

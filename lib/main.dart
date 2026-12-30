@@ -1,3 +1,5 @@
+import 'history.dart';
+import 'deck.dart';
 import 'dart:async';
 import 'welcome.dart';
 import 'solo.dart';
@@ -9,15 +11,20 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'table.dart';
 
-void main() => runApp(const Moju());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(Moju(deck: await loadDeck()));
+}
 
 class Moju extends StatefulWidget {
-  const Moju({super.key});
+  const Moju({super.key, this.deck});
+  final Deck? deck;
   @override
   State<Moju> createState() => _MojuState();
 }
 
 class _MojuState extends State<Moju> {
+  late final deck = widget.deck ?? Deck();
   TableServer? host;
   Solo? solo;
   bool intro = true, joining = false;
@@ -26,7 +33,7 @@ class _MojuState extends State<Moju> {
 
   void practice() {
     visible = true;
-    solo = Solo(update);
+    solo = Solo(update, deck: deck);
     solo!.deal();
   }
 
@@ -101,7 +108,7 @@ class _MojuState extends State<Moju> {
             .map((a) => a.address)
             .join('\n');
         if (ips.isEmpty) throw const SocketException('Wi-Fi');
-        host = TableServer(update);
+        host = TableServer(update, deck: deck);
         await host!.start();
       } else {
         final ip = InternetAddress.tryParse(address.trim());

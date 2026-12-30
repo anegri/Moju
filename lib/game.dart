@@ -1,80 +1,20 @@
 import 'dart:math';
-
-const pack = [
-  'Météo/Français',
-  'Moule/Noir',
-  '-Astérix/Été',
-  '-Sydney/En L',
-  '+Tennis/Langue',
-  '+Camping/Continent',
-  '+Enfant/Animal',
-  '-Chambre/Symbole',
-  'Mer/École',
-  'Transport/Nuit',
-  'Chien/Musique',
-  'Ville/Sucré',
-  'Montagne/Film',
-  'Robot/Plage',
-  'Sport/Arbre',
-  'Cuisine/Vitesse',
-  'Froid/Voiture',
-  'Ferme/Rond',
-  'Feu/Livre',
-  'Rouge/Fête',
-  'Maison/Neige',
-  'Roi/Jungle',
-  'Poisson/Vacances',
-  'Parfum/Train',
-  'Jardin/Jaune',
-  'Bruit/Planète',
-  'Bébé/Hiver',
-  'Forêt/Ballon',
-  'Espace/Fruit',
-  'Bateau/Chanson',
-  'Lune/Vert',
-  'Gâteau/Oiseau',
-  'Pluie/Paris',
-  'Métier/Sable',
-  'Voyage/Chapeau',
-  'Danse/Chocolat',
-  'Eau/Géant',
-  'Cheval/Café',
-  'Cinéma/Fleur',
-  'Soleil/Jeu',
-  'Écran/Fromage',
-  'Plume/Maison',
-  'Chat/Océan',
-  'Argent/Désert',
-  'Ciel/Bonbon',
-  'Insecte/Glace',
-  'Fantôme/Pays',
-  'Vent/Photo',
-  '+En M/Couleur',
-  '-Vélo/En P',
-  '+Super-héros/Pain',
-  '-Pizza/Princesse',
-  '+Avion/Étoile',
-  '-Château/Blanc',
-  '+Cirque/En S',
-  '-Pied/Rivière',
-  'Magie/Route',
-  'Chaud/Boisson',
-  'Dragon/Chaussure',
-  'Souris/Île',
-  '+En B/Orage',
-  '-Tour/En C',
-  '+Trésor/Orange',
-  '-Zoo/Dessert',
-];
+import 'catalog.dart';
+import 'deck.dart';
+export 'catalog.dart' show pack;
 
 typedef Data = Map<String, dynamic>;
 String power(String c) => '+-'.contains(c[0]) ? c[0] : '';
 List<String> words(String c) => c.substring(power(c).length).split('/');
 
 class Game {
+  Game({Deck? deck}) : deck = deck ?? Deck();
+  final Deck deck;
+  final _random = Random.secure();
   final hands = <List<String>>[];
   final scores = <int>[];
-  final pile = <String>[], discard = <String>[];
+  final pile = <String>{};
+  final discard = <String>[];
   final pair = <int>[], blocked = <int>[], correct = <int>[];
   final bets = <int, String>{};
   final shown = <String>[];
@@ -91,14 +31,17 @@ class Game {
     }
     pile
       ..clear()
-      ..addAll(pack)
-      ..shuffle(Random.secure());
+      ..addAll(pack);
     discard.clear();
     hands
       ..clear()
       ..addAll(
-        List.generate(n, (_) => List.generate(5, (_) => pile.removeLast())),
+        List.generate(
+          n,
+          (_) => List.generate(5, (_) => deck.take(pile))..shuffle(_random),
+        ),
       );
+    deck.checkpoint();
     blocked.clear();
     next('');
   }
@@ -115,12 +58,10 @@ class Game {
 
   void draw(int i) {
     if (pile.isEmpty) {
-      pile
-        ..addAll(discard)
-        ..shuffle(Random.secure());
+      pile.addAll(discard);
       discard.clear();
     }
-    if (pile.isNotEmpty) hands[i].add(pile.removeLast());
+    if (pile.isNotEmpty) hands[i].add(deck.take(pile));
   }
 
   Data view(int i) => {
@@ -188,6 +129,7 @@ class Game {
     } else {
       return false;
     }
+    deck.checkpoint();
     return true;
   }
 

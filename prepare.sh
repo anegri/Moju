@@ -1,5 +1,12 @@
 set -eu
 flutter create --empty --org com.anegri --project-name moju --platforms android,ios native
+python3 - <<'PY'
+from pathlib import Path
+p = Path('native/pubspec.yaml')
+s = p.read_text()
+if '  shared_preferences:' not in s:
+    p.write_text(s.replace('dependencies:', 'dependencies:\n  shared_preferences: 2.5.4', 1))
+PY
 cp lib/*.dart native/lib/
 mkdir -p native/test
 cp test/*.dart native/test/

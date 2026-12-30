@@ -40,7 +40,7 @@ void main() {
   });
   test('La pioche est renouvelée sans perdre ou dupliquer de carte', () {
     final g = Game()..start(8);
-    for (int i = 0; i < 140; i++) {
+    for (int i = 0; i < pack.length + 20; i++) {
       final p = i % 8;
       expect(
         g.act(p, {
@@ -56,11 +56,9 @@ void main() {
         g.act(p, {'turn': g.turn, 'phase': 'reply', 'action': 'pass'}),
         isTrue,
       );
-      expect([
-        ...g.hands.expand((h) => h),
-        ...g.pile,
-        ...g.discard,
-      ], unorderedEquals(pack));
+      final cards = [...g.hands.expand((h) => h), ...g.pile, ...g.discard];
+      expect(cards.length, pack.length);
+      expect(cards.toSet().containsAll(pack), isTrue);
     }
   });
 }

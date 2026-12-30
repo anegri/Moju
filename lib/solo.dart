@@ -1,12 +1,13 @@
+import 'deck.dart';
 import 'dart:async';
 import 'game.dart';
 
 /// The user is J1 and also judges the spoken answers. Simulated players
 /// only select cards. They never see the user's hand or score the answer.
 class Solo {
-  Solo(this.update);
+  Solo(this.update, {Deck? deck}) : game = Game(deck: deck);
   final void Function(Data) update;
-  final game = Game();
+  final Game game;
   Timer? _timer;
   int _next = 1;
 
