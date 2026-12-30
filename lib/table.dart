@@ -36,37 +36,45 @@ class TableServer {
     } catch (_) {
       return;
     }
-    if (closed || request.uri.path != '/$code' ||
-        game.round > 0 || peers.length >= 7) {
+    if (closed ||
+        request.uri.path != '/$code' ||
+        game.round > 0 ||
+        peers.length >= 7) {
       await socket.close(1008, 'Code incorrect ou table fermée');
       return;
     }
     peers.add(socket);
     socket.pingInterval = const Duration(seconds: 10);
-    socket.listen((data) {
-      if (closed || data is! String || data.length > 512) return;
-      final index = peers.indexOf(socket);
-      if (index < 0) return;
-      try {
-        final m = jsonDecode(data);
-        if (m is Data && game.act(index+1,m)) publish();
-      } on FormatException { return; }
-    }, onError: (Object _) {}, onDone: () {
-      if (!closed && peers.remove(socket)) {
-        game = Game();
-        publish();
-      }
-    });
+    socket.listen(
+      (data) {
+        if (closed || data is! String || data.length > 512) return;
+        final index = peers.indexOf(socket);
+        if (index < 0) return;
+        try {
+          final m = jsonDecode(data);
+          if (m is Data && game.act(index + 1, m)) publish();
+        } on FormatException {
+          return;
+        }
+      },
+      onError: (Object _) {},
+      onDone: () {
+        if (!closed && peers.remove(socket)) {
+          game = Game();
+          publish();
+        }
+      },
+    );
     publish();
   }
 
   void deal() {
-    game.start(peers.length+1);
+    game.start(peers.length + 1);
     publish();
   }
 
   void command(Data m) {
-    if (game.act(0,m)) publish();
+    if (game.act(0, m)) publish();
   }
 
   void publish() {
@@ -77,7 +85,7 @@ class TableServer {
     };
     onState(state(0));
     for (var i = 0; i < peers.length; i++) {
-      peers[i].add(jsonEncode(state(i+1)));
+      peers[i].add(jsonEncode(state(i + 1)));
     }
   }
 
