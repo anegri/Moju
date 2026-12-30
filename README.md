@@ -1,5 +1,15 @@
 # Moju
-Jumo like
+## Jouer dans le navigateur sur le même Wi-Fi
+
+1. Télécharger le serveur **Moju-Web** pour son ordinateur depuis [GitHub Actions](https://github.com/anegri/Moju/actions/workflows/web.yml), puis extraire toute l’archive. Garder le dossier `web` à côté du programme.
+2. Sur Windows, lancer `Moju.exe`. Sur Linux x64 ou Mac Apple Silicon, ouvrir un terminal dans le dossier, lancer `chmod +x Moju`, puis `./Moju`. Ces exécutables de test ne sont pas signés.
+3. Sur un premier téléphone, ouvrir dans son navigateur l’adresse **Wi-Fi** affichée par le serveur, avec `http://` et le port `:8092`. Créer une table.
+4. Les autres joueurs scannent le QR code ou ouvrent la même adresse et saisissent les six chiffres. Tous les joueurs de cette table passent par le navigateur. Distribuer dès que les 3 à 8 joueurs sont là.
+
+Garder le programme et les onglets ouverts. Les cartes restent privées par navigateur. La fermeture d’un onglet, une actualisation ou une perte du Wi-Fi peut interrompre la partie. Les échanges ne sont pas chiffrés. Utiliser un réseau local de confiance sans isolation des appareils et ne pas ouvrir le port sur Internet. Le serveur stocke l’ordre et la position de la pioche dans `pioche.txt`. Aucune connexion Internet n’est nécessaire après le téléchargement.
+
+Pour compiler depuis les sources, exécuter `bash prepare.sh` puis, dans `native`, `flutter build web --no-web-resources-cdn` et `dart run bin/server.dart`. Les variables `BIND` et `PORT` permettent de changer l’adresse d’écoute et le port.
+
 
 ## Développement
 
@@ -26,7 +36,7 @@ et à la demande. Ouvrir une exécution puis télécharger les artefacts.
 - Moju-ios contient une application pour le simulateur Xcode sur Mac.
   Pour un iPhone via TestFlight, il faudra configurer Apple Developer et la signature.
 
-## Essai à plusieurs
+## Essai à plusieurs dans les applications natives
 
 1. Activer le partage de connexion sur un téléphone, puis connecter les autres à son Wi-Fi. Un routeur Wi-Fi commun convient aussi.
 2. Sur le téléphone hôte, choisir **Créer une table**. Autoriser le réseau local et garder Moju ouvert au premier plan.

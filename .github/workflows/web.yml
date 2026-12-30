@@ -1,0 +1,69 @@
+name: Moju Web sur Wi-Fi
+on:
+  push:
+    branches: [main, web-lan]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.41.5'
+          cache: true
+      - run: bash prepare.sh
+      - working-directory: native
+        run: |
+          flutter analyze
+          flutter test
+          flutter build web --release --no-web-resources-cdn --no-wasm-dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-web
+          path: native/build/web/
+          retention-days: 1
+  portable:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows-x64
+            binary: Moju.exe
+          - os: ubuntu-latest
+            name: Linux-x64
+            binary: Moju
+          - os: macos-15
+            name: Mac-Apple-Silicon
+            binary: Moju
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.11.3'
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-web
+          path: portable/web
+      - shell: bash
+        run: |
+          mkdir -p service/bin service/lib
+          cp server.dart service/bin/
+          cp lib/catalog.dart lib/game.dart lib/deck.dart service/lib/
+          cp LIRE-MOI.txt portable/
+          cd service
+          dart pub get
+          dart compile exe bin/server.dart -o ../portable/${{ matrix.binary }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moju-Web-${{ matrix.name }}
+          path: portable/
+          if-no-files-found: error

@@ -1,3 +1,6 @@
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:web_socket_channel/web_socket_channel.dart';
 import 'history.dart';
 import 'deck.dart';
 import 'dart:async';
@@ -26,6 +29,67 @@ class Moju extends StatefulWidget {
 class _MojuState extends State<Moju> {
   late final deck = widget.deck ?? Deck();
   TableServer? host;
+  WebSocketChannel? channel;
+  String room = '';
+  bool get owner => host != null || room.isNotEmpty;
+
+  void finishIntro() {
+    if (!intro) return;
+    setState(() => intro = false);
+    final invite = kIsWeb ? Uri.base.queryParameters['table'] : null;
+    if (invite != null && RegExp(r'^\d{6}$').hasMatch(invite)) {
+      joining = true;
+      code = invite;
+      connect(false);
+    }
+  }
+
+  void deal() {
+    if (solo != null) {
+      solo!.deal();
+    } else if (channel != null) {
+      command({'action': 'deal', 'turn': snapshot?['turn']});
+    } else {
+      host?.deal();
+    }
+  }
+
+  Future<void> webConnect(bool create) async {
+    if (!create && !RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+      leave('Vérifie le code à six chiffres.');
+      return;
+    }
+    final uri = Uri.parse(
+      '${Uri.base.scheme == "https" ? "wss" : "ws"}://${Uri.base.authority}/table',
+    );
+    final ws = WebSocketChannel.connect(uri);
+    channel = ws;
+    void lost() {
+      if (mounted && ws == channel) {
+        leave('Table indisponible. Vérifie le code et la connexion.');
+      }
+    }
+
+    handshake = Timer(const Duration(seconds: 10), lost);
+    ws.stream.listen(
+      (data) {
+        if (!mounted || ws != channel) return;
+        try {
+          final s = decodeTable(data);
+          if (create) room = s['room'] as String;
+          handshake?.cancel();
+          update(s);
+        } catch (_) {
+          lost();
+        }
+      },
+      onDone: lost,
+      onError: (Object _) => lost(),
+    );
+    await ws.ready;
+    if (ws == channel) ws.sink.add(create ? 'new' : code.trim());
+  }
+
   Solo? solo;
   bool intro = true, joining = false;
   Timer? handshake;
@@ -43,7 +107,11 @@ class _MojuState extends State<Moju> {
     } else if (host != null) {
       host!.command(m);
     } else {
-      client?.add(jsonEncode(m));
+      if (channel != null) {
+        channel!.sink.add(jsonEncode(m));
+      } else {
+        client?.add(jsonEncode(m));
+      }
     }
   }
 
@@ -64,6 +132,10 @@ class _MojuState extends State<Moju> {
 
   void disconnect() {
     handshake?.cancel();
+    room = '';
+    final ws = channel;
+    channel = null;
+    ws?.sink.close();
     solo?.close();
     solo = null;
     host?.close();
@@ -98,6 +170,10 @@ class _MojuState extends State<Moju> {
       message = '';
     });
     try {
+      if (kIsWeb) {
+        await webConnect(create);
+        return;
+      }
       if (create) {
         final networks = await NetworkInterface.list(
           type: InternetAddressType.IPv4,
@@ -165,6 +241,7 @@ class _MojuState extends State<Moju> {
       title: 'Moju',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        fontFamily: 'Roboto',
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xffffca28),
           brightness: Brightness.dark,
@@ -208,7 +285,7 @@ class _MojuState extends State<Moju> {
           child: SizedBox.expand(
             child: SafeArea(
               child: intro
-                  ? Intro(() => setState(() => intro = false))
+                  ? Intro(finishIntro)
                   : Center(
                       child: SingleChildScrollView(
                         key: ValueKey(state == null ? joining : state['round']),
@@ -248,7 +325,9 @@ class _MojuState extends State<Moju> {
                                         ),
                                         const SizedBox(height: 6),
                                         const Text(
-                                          'Tous sur le même Wi-Fi ou partage de connexion.',
+                                          kIsWeb
+                                              ? 'Ouvrez ce site et partagez le code de la table.'
+                                              : 'Tous sur le même Wi-Fi ou partage de connexion.',
                                           textAlign: TextAlign.center,
                                         ),
                                         const SizedBox(height: 18),
@@ -292,13 +371,15 @@ class _MojuState extends State<Moju> {
                                           textAlign: TextAlign.center,
                                         ),
                                         const SizedBox(height: 18),
-                                        TextFormField(
-                                          initialValue: address,
-                                          onChanged: (v) => address = v,
-                                          decoration: const InputDecoration(
-                                            labelText: 'Adresse IP de la table',
+                                        if (!kIsWeb)
+                                          TextFormField(
+                                            initialValue: address,
+                                            onChanged: (v) => address = v,
+                                            decoration: const InputDecoration(
+                                              labelText:
+                                                  'Adresse IP de la table',
+                                            ),
                                           ),
-                                        ),
                                         const SizedBox(height: 12),
                                         TextFormField(
                                           initialValue: code,
@@ -329,24 +410,50 @@ class _MojuState extends State<Moju> {
                                       ),
                                       const SizedBox(height: 24),
                                       if (state['phase'] == 'lobby' &&
-                                          host != null) ...[
-                                        const Text('Adresse(s) de la table'),
+                                          owner) ...[
+                                        if (!kIsWeb)
+                                          const Text('Adresse(s) de la table'),
+                                        if (!kIsWeb)
+                                          Text(
+                                            ips,
+                                            style: const TextStyle(
+                                              fontSize: 22,
+                                            ),
+                                          ),
                                         Text(
-                                          ips,
-                                          style: const TextStyle(fontSize: 22),
-                                        ),
-                                        Text(
-                                          'Code  ${host!.code}',
+                                          'Code  ${kIsWeb ? room : host!.code}',
                                           style: const TextStyle(
                                             fontSize: 30,
                                             color: Color(0xffffca28),
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
+                                        if (kIsWeb) ...[
+                                          const SizedBox(height: 12),
+                                          Center(
+                                            child: QrImageView(
+                                              data:
+                                                  '${Uri.base.origin}/?table=$room',
+                                              backgroundColor: Colors.white,
+                                              size: 178,
+                                              semanticsLabel:
+                                                  'Scanner pour rejoindre la table',
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          const Text(
+                                            'Scanne ce code sur le même Wi-Fi.',
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          SelectableText(
+                                            Uri.base.origin,
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ],
                                         const SizedBox(height: 20),
                                         FilledButton(
                                           onPressed: state['count'] >= 3
-                                              ? host!.deal
+                                              ? deal
                                               : null,
                                           child: const Text(
                                             'Distribuer · 3 à 8 joueurs',
@@ -364,18 +471,12 @@ class _MojuState extends State<Moju> {
                                             () => visible = !visible,
                                           ),
                                           command,
-                                          () {
-                                            if (solo != null) {
-                                              solo!.deal();
-                                            } else {
-                                              host?.deal();
-                                            }
-                                          },
+                                          deal,
                                         ),
                                       TextButton(
                                         onPressed: () => leave(),
                                         child: Text(
-                                          host == null
+                                          !owner
                                               ? 'Quitter'
                                               : 'Fermer la table',
                                         ),
