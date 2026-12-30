@@ -181,13 +181,13 @@ class Brand extends StatelessWidget {
           children: [
             for (final left in [true, false])
               Positioned(
-                top: 58,
+                top: 36,
                 left: left ? 24 : 207,
                 child: Transform.rotate(
                   angle: left ? -.32 : .32,
                   child: SizedBox(
                     width: 89,
-                    child: WordCard(left ? '-Mer/Été' : '+Soleil/Plage'),
+                    child: WordCard(left ? '-Mer/Été' : 'Soleil/Plage'),
                   ),
                 ),
               ),

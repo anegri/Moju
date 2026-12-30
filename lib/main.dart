@@ -216,9 +216,15 @@ class _MojuState extends State<Moju> {
                                 Row(
                                   children: [
                                     const Expanded(child: Divider()),
-                                    Text(
-                                      '   OU REJOINS TES AMIS   ',
-                                      style: chunky(14),
+                                    Flexible(
+                                      flex: 5,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '  OU REJOINS TES AMIS  ',
+                                          style: chunky(14),
+                                        ),
+                                      ),
                                     ),
                                     const Expanded(child: Divider()),
                                   ],
