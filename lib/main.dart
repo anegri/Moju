@@ -1,3 +1,4 @@
+import 'brand.dart';
 import 'game.dart';
 import 'board.dart';
 import 'dart:convert';
@@ -125,111 +126,185 @@ class _MojuState extends State<Moju> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xff97ffbf),
+          seedColor: const Color(0xffffca28),
           brightness: Brightness.dark,
         ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: sun,
+            foregroundColor: ink,
+            disabledBackgroundColor: Colors.white24,
+            minimumSize: const Size(0, 50),
+            textStyle: chunky(20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: paper,
+            side: const BorderSide(color: paper, width: 2),
+            minimumSize: const Size(0, 48),
+            textStyle: chunky(19),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
         inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
+          filled: true,
+          fillColor: Color(0xff263663),
+          border: OutlineInputBorder(
+            borderSide: BorderSide.none,
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
         ),
       ),
       home: Scaffold(
         backgroundColor: const Color(0xff152143),
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Moju',
-                      style: TextStyle(
-                        fontSize: 44,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -2,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (busy)
-                      const LinearProgressIndicator()
-                    else if (state == null) ...[
-                      const Text(
-                        'Connectez tous les téléphones au même Wi-Fi ou point d’accès.',
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: () => connect(true),
-                        child: const Text('Créer une table'),
-                      ),
-                      const Divider(height: 48),
-                      TextField(
-                        onChanged: (v) => address = v,
-                        decoration: const InputDecoration(
-                          labelText: 'Adresse IP de la table',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        onChanged: (v) => code = v,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Code à 6 chiffres',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton(
-                        onPressed: () => connect(false),
-                        child: const Text('Rejoindre'),
-                      ),
-                      if (message.isNotEmpty) Text(message),
-                    ] else ...[
-                      Text(
-                        "Joueur ${state['seat']}   ·   ${state['count']}/8 à table",
-                        style: const TextStyle(fontSize: 20),
-                      ),
-                      const SizedBox(height: 24),
-                      if (state['phase'] == 'lobby' && host != null) ...[
-                        const Text('Adresse(s) de la table'),
-                        Text(ips, style: const TextStyle(fontSize: 22)),
-                        Text(
-                          'Code  ${host!.code}',
-                          style: const TextStyle(
-                            fontSize: 30,
-                            color: Color(0xffadffca),
-                            fontWeight: FontWeight.bold,
+        body: CustomPaint(
+          painter: const Rays(),
+          child: SizedBox.expand(
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 16,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Brand(state == null),
+                        const SizedBox(height: 18),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xff202f5b),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(color: ink, width: 3),
+                            boxShadow: const [
+                              BoxShadow(color: ink, offset: Offset(0, 6)),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (busy)
+                                const LinearProgressIndicator()
+                              else if (state == null) ...[
+                                Text(
+                                  '3 à 8 joueurs   •   10 à 15 min',
+                                  style: chunky(19),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Tous sur le même Wi-Fi ou partage de connexion.',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 20),
+                                FilledButton(
+                                  onPressed: () => connect(true),
+                                  child: const Text('Créer une table'),
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    const Expanded(child: Divider()),
+                                    Text(
+                                      '   OU REJOINS TES AMIS   ',
+                                      style: chunky(14),
+                                    ),
+                                    const Expanded(child: Divider()),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                TextField(
+                                  onChanged: (v) => address = v,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Adresse IP de la table',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextField(
+                                  onChanged: (v) => code = v,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Code à 6 chiffres',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton(
+                                  onPressed: () => connect(false),
+                                  child: const Text('Rejoindre'),
+                                ),
+                                if (message.isNotEmpty) Text(message),
+                              ] else ...[
+                                Text(
+                                  "Joueur ${state['seat']}   ·   ${state['count']}/8 à table",
+                                  style: chunky(21),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 24),
+                                if (state['phase'] == 'lobby' &&
+                                    host != null) ...[
+                                  const Text('Adresse(s) de la table'),
+                                  Text(
+                                    ips,
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
+                                  Text(
+                                    'Code  ${host!.code}',
+                                    style: const TextStyle(
+                                      fontSize: 30,
+                                      color: Color(0xffffca28),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  FilledButton(
+                                    onPressed: state['count'] >= 3
+                                        ? host!.deal
+                                        : null,
+                                    child: const Text(
+                                      'Distribuer · 3 à 8 joueurs',
+                                    ),
+                                  ),
+                                ] else if (state['phase'] == 'lobby')
+                                  const Text('En attente de la distribution…')
+                                else
+                                  Board(
+                                    state,
+                                    visible,
+                                    () => setState(() => visible = !visible),
+                                    (Data m) {
+                                      if (host != null) {
+                                        host!.command(m);
+                                      } else {
+                                        client?.add(jsonEncode(m));
+                                      }
+                                    },
+                                    () => host?.deal(),
+                                  ),
+                                TextButton(
+                                  onPressed: () => leave(),
+                                  child: Text(
+                                    host == null
+                                        ? 'Quitter'
+                                        : 'Fermer la table',
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: state['count'] >= 3 ? host!.deal : null,
-                          child: const Text('Distribuer · 3 à 8 joueurs'),
-                        ),
-                      ] else if (state['phase'] == 'lobby')
-                        const Text('En attente de la distribution…')
-                      else
-                        Board(
-                          state,
-                          visible,
-                          () => setState(() => visible = !visible),
-                          (Data m) {
-                            if (host != null) {
-                              host!.command(m);
-                            } else {
-                              client?.add(jsonEncode(m));
-                            }
-                          },
-                          () => host?.deal(),
-                        ),
-                      TextButton(
-                        onPressed: () => leave(),
-                        child: Text(
-                          host == null ? 'Quitter' : 'Fermer la table',
-                        ),
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

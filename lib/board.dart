@@ -1,3 +1,4 @@
+import 'brand.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -35,59 +36,19 @@ class Board extends StatelessWidget {
     });
     Widget button(String label, String a) =>
         FilledButton(onPressed: () => act(a), child: Text(label));
-    Widget tile(String c) {
+    Widget tile(String c, double width) {
       final b = power(c);
       final active =
           !pair.contains(me) &&
           !bets.containsKey('$me') &&
           (b == '+' && p == 'yellow' || b == '-' && p == 'red');
-      final color = b == '+'
-          ? Colors.amber
-          : b == '-'
-          ? const Color(0xffcb274e)
-          : const Color(0xff0867b3);
       return SizedBox(
-        width: 112,
+        width: width,
         child: Column(
           children: [
-            Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: Column(
-                  children: [
-                    for (var k = 0; k < 2; k++)
-                      Material(
-                        color: k == 0 ? const Color(0xff25345e) : color,
-                        child: InkWell(
-                          onTap: canPlay
-                              ? () => act('play', card: c, side: k)
-                              : null,
-                          child: SizedBox(
-                            height: 54,
-                            width: 106,
-                            child: Center(
-                              child: FittedBox(
-                                child: Text(
-                                  words(c)[k],
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    color: k == 1 && b == '+'
-                                        ? Colors.black
-                                        : Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+            WordCard(
+              c,
+              play: canPlay ? (k) => act('play', card: c, side: k) : null,
             ),
             if (active)
               FilledButton(
@@ -102,10 +63,7 @@ class Board extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          "MANCHE  ${s['round']} / 4",
-          style: const TextStyle(color: Colors.amber, letterSpacing: 2),
-        ),
+        Text("MANCHE  ${s['round']} / 4", style: chunky(18, sun)),
         if (s['note'] != '') Text(s['note']),
         if (p == 'end') ...[
           for (var i = 0; i < scores.length; i++)
@@ -168,11 +126,15 @@ class Board extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           if (visible)
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
-              children: [for (final c in s['hand']) tile(c)],
+            LayoutBuilder(
+              builder: (_, box) => Wrap(
+                spacing: 8,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final c in s['hand']) tile(c, (box.maxWidth - 16.1) / 3),
+                ],
+              ),
             ),
           TextButton(
             onPressed: toggle,
