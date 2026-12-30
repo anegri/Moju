@@ -1,3 +1,4 @@
+import 'game.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -8,7 +9,7 @@ class TableServer {
   final code = (100000 + Random.secure().nextInt(900000)).toString();
   final peers = <WebSocket>[];
   HttpServer? server;
-  List<String> deck = [];
+  Game game = Game();
   bool closed = false;
 
   Future<void> start() async {
@@ -36,15 +37,23 @@ class TableServer {
       return;
     }
     if (closed || request.uri.path != '/$code' ||
-        deck.isNotEmpty || peers.length >= 7) {
+        game.round > 0 || peers.length >= 7) {
       await socket.close(1008, 'Code incorrect ou table fermée');
       return;
     }
     peers.add(socket);
     socket.pingInterval = const Duration(seconds: 10);
-    socket.listen((_) {}, onError: (Object _) {}, onDone: () {
+    socket.listen((data) {
+      if (closed || data is! String || data.length > 512) return;
+      final index = peers.indexOf(socket);
+      if (index < 0) return;
+      try {
+        final m = jsonDecode(data);
+        if (m is Data && game.act(index+1,m)) publish();
+      } on FormatException { return; }
+    }, onError: (Object _) {}, onDone: () {
       if (!closed && peers.remove(socket)) {
-        deck = [];
+        game = Game();
         publish();
       }
     });
@@ -52,20 +61,19 @@ class TableServer {
   }
 
   void deal() {
-    if (peers.isEmpty || deck.isNotEmpty) return;
-    deck = [
-      for (final suit in ['♥', '♦', '♣', '♠'])
-        for (final rank in 'A 2 3 4 5 6 7 8 9 10 V D R'.split(' '))
-          '$rank$suit',
-    ]..shuffle(Random.secure());
+    game.start(peers.length+1);
     publish();
+  }
+
+  void command(Data m) {
+    if (game.act(0,m)) publish();
   }
 
   void publish() {
     Map<String, dynamic> state(int index) => {
       'seat': index + 1,
       'count': peers.length + 1,
-      'hand': deck.isEmpty ? <String>[] : deck.sublist(index*5, index*5+5),
+      ...game.view(index),
     };
     onState(state(0));
     for (var i = 0; i < peers.length; i++) {

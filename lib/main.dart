@@ -1,3 +1,5 @@
+import 'game.dart';
+import 'board.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -22,7 +24,7 @@ class _MojuState extends State<Moju> {
     if (!mounted) return;
     setState(() {
       snapshot = state;
-      visible = false;
+      if (state['phase'] == 'lobby') visible = false;
       busy = false;
       message = '';
     });
@@ -37,6 +39,7 @@ class _MojuState extends State<Moju> {
 
   void leave([String reason = '']) {
     disconnect();
+    visible = false;
     setState(() {
       snapshot = null;
       message = reason;
@@ -101,7 +104,7 @@ class _MojuState extends State<Moju> {
   @override
   Widget build(BuildContext context) {
     final state = snapshot;
-    final cards = List<String>.from(state?['hand'] ?? []);
+    
     return MaterialApp(
       title: 'Moju',
       debugShowCheckedModeBanner: false,
@@ -111,13 +114,13 @@ class _MojuState extends State<Moju> {
         inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
       ),
       home: Scaffold(
-        backgroundColor: const Color(0xff102f28),
+        backgroundColor: const Color(0xff152143),
         body: SafeArea(child: Center(child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 380),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('♠  Moju', style: TextStyle(fontSize: 44,
+              const Text('Moju', style: TextStyle(fontSize: 44,
                 fontWeight: FontWeight.w800, letterSpacing: -2)),
               const SizedBox(height: 24),
               if (busy) const LinearProgressIndicator()
@@ -138,32 +141,24 @@ class _MojuState extends State<Moju> {
                 Text("Joueur ${state['seat']}   ·   ${state['count']}/8 à table",
                   style: const TextStyle(fontSize: 20)),
                 const SizedBox(height: 24),
-                if (cards.isEmpty && host != null) ...[
+                if (state['phase'] == 'lobby' && host != null) ...[
                   const Text('Adresse(s) de la table'),
                   Text(ips, style: const TextStyle(fontSize: 22)),
                   Text('Code  ${host!.code}', style: const TextStyle(fontSize: 30,
                     color: Color(0xffadffca), fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
-                  FilledButton(onPressed: state['count'] > 1 ? host!.deal : null,
-                    child: const Text('Distribuer 5 cartes')),
-                ] else if (cards.isEmpty)
+                  FilledButton(onPressed: state['count'] >= 3 ? host!.deal : null,
+                    child: const Text('Distribuer · 3 à 8 joueurs')),
+                ] else if (state['phase'] == 'lobby')
                   const Text('En attente de la distribution…')
-                else ...[
-                  Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8,
-                    children: [for (final card in cards)
-                      Container(width: 84, height: 116, alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: visible ? Colors.white : const Color(0xff4056ad),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white70)),
-                        child: Text(visible ? card : 'M', style: TextStyle(fontSize: 28,
-                          fontWeight: FontWeight.bold, color: !visible ? Colors.white :
-                          RegExp('[♥♦]').hasMatch(card) ? Colors.red.shade800 : Colors.black))),
-                    ]),
-                  const SizedBox(height: 24),
-                  FilledButton(onPressed: () => setState(() => visible = !visible),
-                    child: Text(visible ? 'Masquer ma main' : 'Voir ma main')),
-                ],
+                else Board(state,visible,() => setState(() => visible = !visible),
+                  (Data m) {
+                    if (host != null) {
+                      host!.command(m);
+                    } else {
+                      client?.add(jsonEncode(m));
+                    }
+                  }, () => host?.deal()),
                 TextButton(onPressed: () => leave(),
                   child: Text(host == null ? 'Quitter' : 'Fermer la table')),
               ],

@@ -31,10 +31,24 @@ et à la demande. Ouvrir une exécution puis télécharger les artefacts.
 1. Activer le partage de connexion sur un téléphone, puis connecter les autres à son Wi-Fi. Un routeur Wi-Fi commun convient aussi.
 2. Sur le téléphone hôte, choisir **Créer une table**. Autoriser le réseau local et garder Moju ouvert au premier plan.
 3. Sur chaque autre téléphone, saisir l’adresse IPv4 de l’hôte sur ce réseau et le code affiché. Choisir **Rejoindre**. Si plusieurs adresses apparaissent, essayer celle du réseau partagé. Sur un hotspot, elle correspond généralement à la passerelle Wi-Fi.
-4. À partir de deux joueurs et jusqu’à huit, l’hôte peut choisir **Distribuer 5 cartes**. Chaque joueur touche **Voir ma main**, puis **Masquer ma main**.
-5. Pour recommencer, fermer la table et en créer une autre. Le départ d’un invité annule la distribution en cours.
+4. À partir de trois joueurs et jusqu’à huit, l’hôte peut choisir **Distribuer 5 cartes**. Chaque joueur touche **Voir ma main**, puis **Masquer ma main**.
+5. Pour recommencer, fermer la table et en créer une autre. Le départ d’un invité annule la partie en cours.
 
-Le prototype utilise 52 cartes classiques. Il ne gère pas encore les tours ou le score.
+Le paquet comprend 8 exemples fournis et 56 cartes originales. La partie dure quatre manches.
 Chaque invité reçoit uniquement ses cartes. L’hôte effectue la distribution et conserve le paquet en mémoire.
 Utiliser un réseau de confiance. Les échanges WebSocket sur TCP 8732 ne sont pas chiffrés.
 Si la connexion échoue, vérifier les permissions et l’isolation des clients Wi-Fi.
+
+## Jouer à Moju
+
+Révélez vos cartes, touchez un mot et annoncez-le. Le premier autre téléphone à faire parvenir une réponse à la table complète la paire. Sans réponse, choisissez « Personne ne complète ». Le joueur qui a engagé remplace sa carte.
+
+Avant le décompte, les spectateurs peuvent miser une rouge sur un désaccord. Lancez le décompte, comptez à voix haute et dites ensemble un mot qui relie les deux indices. Les spectateurs peuvent jouer une jaune en donnant leur réponse en même temps. Les cartes de couleur restent jouables comme mots ordinaires.
+
+L’hôte ferme les réponses, coche les jaunes qui ont trouvé le mot commun puis valide le résultat du duo. Les deux joueurs doivent laisser quelqu’un d’autre engager le tour suivant. En fin de manche, le partenaire qui a réussi la dernière connexion gagne aussi. Le plus petit cumul de pénalités après quatre manches gagne.
+
+Conventions du prototype pour les cas ambigus
+
+- Un pouvoir par spectateur et par tentative. Avec plusieurs jaunes, les deux joueurs piochent une seule fois chacun. Chaque pari est évalué séparément.
+- Un joueur qui termine par un pouvoir gagne individuellement, avec égalité possible.
+- Quand la pioche est vide, la défausse est mélangée à nouveau.
