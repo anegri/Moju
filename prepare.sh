@@ -40,3 +40,17 @@ flutter:
 p = Path('native/android/app/src/main/AndroidManifest.xml')
 p.write_text(p.read_text().replace('android:label="moju"', 'android:label="Moju"'))
 PY
+cp -R assets/android/. native/android/app/src/main/res/
+python3 - <<'PY'
+import re, json, shutil
+from pathlib import Path
+src = Path('lib/version.dart').read_text()
+version = re.search(r"appVersion = '([0-9.]+)'", src)[1]
+build = re.search(r'buildNumber = (\d+)', src)[1]
+pub = Path('native/pubspec.yaml')
+pub.write_text(re.sub(r'^version: .*$', f'version: {version}+{build}', pub.read_text(), flags=re.M))
+icons = Path('native/ios/Runner/Assets.xcassets/AppIcon.appiconset')
+for image in json.loads((icons/'Contents.json').read_text())['images']:
+    px = int(float(image['size'].split('x')[0])*int(image['scale'][0]))
+    shutil.copyfile(f'assets/ios/{px}.png', icons/image['filename'])
+PY

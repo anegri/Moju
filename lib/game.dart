@@ -128,20 +128,25 @@ class Game {
     'round': round,
     'turn': turn,
     'note': note,
-    'hand': hands.isEmpty ? <String>[] : hands[i],
-    'scores': scores,
-    'shown': shown,
-    'pair': pair,
-    'blocked': blocked,
+    'hand': hands.isEmpty ? <String>[] : [...hands[i]],
+    'scores': [...scores],
+    'shown': [...shown],
+    'pair': [...pair],
+    'blocked': [...blocked],
     'bets': {for (final e in bets.entries) e.key.toString(): e.value},
-    'correct': correct,
+    'correct': [...correct],
   };
 
   bool act(int i, Data m) {
-    if (m['turn'] != turn || hands.isEmpty || phase == 'end') return false;
+    if (i < 0 ||
+        i >= hands.length ||
+        m['turn'] != turn ||
+        m['phase'] != phase ||
+        phase == 'end') {
+      return false;
+    }
     final a = m['action'], c = m['card'];
     if (a == 'play' &&
-        m['phase'] == phase &&
         hands[i].contains(c) &&
         (phase == 'open' && !blocked.contains(i) ||
             phase == 'reply' && !pair.contains(i)) &&

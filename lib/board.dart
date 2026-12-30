@@ -23,6 +23,7 @@ class Board extends StatelessWidget {
     final pair = s['pair'] as List, bets = s['bets'] as Map;
     final scores = List<int>.from(s['scores']);
     final host = me == 0;
+    final solo = s['solo'] == true;
     final canPlay =
         p == 'open' && !s['blocked'].contains(me) ||
         p == 'reply' && !pair.contains(me);
@@ -52,8 +53,14 @@ class Board extends StatelessWidget {
             ),
             if (active)
               FilledButton(
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                ),
                 onPressed: () => act('bet', card: c),
-                child: Text(b == '+' ? '= Aussi !' : '× Raté !'),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(b == '+' ? '= Aussi !' : '× Raté !'),
+                ),
               ),
           ],
         ),
@@ -116,12 +123,25 @@ class Board extends StatelessWidget {
               Text(
                 'J${int.parse(e.key) + 1} · ${e.value == "+" ? "Jaune =" : "Rouge ×"}',
               ),
+          if (solo && s['bot'] != null) ...[
+            const SizedBox(height: 10),
+            if (s['automatic'] == true)
+              Text("J${s['bot']} choisit un mot…", style: chunky(17, sun))
+            else
+              OutlinedButton(
+                onPressed: () => act('bot'),
+                child: Text("Faire jouer J${s['bot']}"),
+              ),
+          ],
+          if (solo && p == 'judge')
+            const Text('Simule la réponse du duo avec les boutons ci-dessous.'),
           if (p == 'reply' && (host || pair.contains(me)))
             button('Personne ne complète', 'pass'),
           if (p == 'red') button('Lancer le décompte oral', 'count'),
           if (p == 'yellow' && host) button('Réponses données', 'stop'),
           if (p == 'judge' && host) ...[
             button('Même mot', 'yes'),
+            const SizedBox(height: 8),
             button('Mots différents', 'no'),
           ],
           const SizedBox(height: 12),

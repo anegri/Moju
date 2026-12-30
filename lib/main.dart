@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'welcome.dart';
+import 'solo.dart';
 import 'brand.dart';
 import 'game.dart';
 import 'board.dart';
@@ -16,6 +19,27 @@ class Moju extends StatefulWidget {
 
 class _MojuState extends State<Moju> {
   TableServer? host;
+  Solo? solo;
+  bool intro = true, joining = false;
+  Timer? handshake;
+  HttpClient? transport;
+
+  void practice() {
+    visible = true;
+    solo = Solo(update);
+    solo!.deal();
+  }
+
+  void command(Data m) {
+    if (solo != null) {
+      solo!.command(m);
+    } else if (host != null) {
+      host!.command(m);
+    } else {
+      client?.add(jsonEncode(m));
+    }
+  }
+
   WebSocket? client;
   String address = '', code = '', message = '', ips = '';
   bool busy = false, visible = false;
@@ -32,10 +56,15 @@ class _MojuState extends State<Moju> {
   }
 
   void disconnect() {
+    handshake?.cancel();
+    solo?.close();
+    solo = null;
     host?.close();
     host = null;
     client?.close();
     client = null;
+    transport?.close(force: true);
+    transport = null;
   }
 
   void leave([String reason = '']) {
@@ -45,7 +74,8 @@ class _MojuState extends State<Moju> {
       snapshot = null;
       message = reason;
       busy = false;
-      address = code = '';
+      joining = reason.isNotEmpty && joining;
+      if (!joining) address = code = '';
     });
   }
 
@@ -81,11 +111,12 @@ class _MojuState extends State<Moju> {
           leave('Adresse IPv4 ou code invalide.');
           return;
         }
+        transport = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 8);
         final socket = await WebSocket.connect(
           'ws://${ip.address}:8732/${code.trim()}',
-          customClient: HttpClient()
-            ..connectionTimeout = const Duration(seconds: 8),
-        );
+          customClient: transport,
+        ).timeout(const Duration(seconds: 10));
         if (!mounted) {
           await socket.close();
           return;
@@ -98,12 +129,13 @@ class _MojuState extends State<Moju> {
           }
         }
 
+        handshake = Timer(const Duration(seconds: 8), lost);
         socket.listen(
           (data) {
             if (client != socket) return;
             try {
-              final state = jsonDecode(data) as Map<String, dynamic>;
-              List<String>.from(state['hand']);
+              final state = decodeTable(data);
+              handshake?.cancel();
               update(state);
             } catch (_) {
               lost();
@@ -168,152 +200,192 @@ class _MojuState extends State<Moju> {
           painter: const Rays(),
           child: SizedBox.expand(
             child: SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 16,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 380),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Brand(state == null),
-                        const SizedBox(height: 18),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xff202f5b),
-                            borderRadius: BorderRadius.circular(26),
-                            border: Border.all(color: ink, width: 3),
-                            boxShadow: const [
-                              BoxShadow(color: ink, offset: Offset(0, 6)),
-                            ],
-                          ),
+              child: intro
+                  ? Intro(() => setState(() => intro = false))
+                  : Center(
+                      child: SingleChildScrollView(
+                        key: ValueKey(state == null ? joining : state['round']),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 16,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 380),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (busy)
-                                const LinearProgressIndicator()
-                              else if (state == null) ...[
-                                Text(
-                                  '3 à 8 joueurs   •   10 à 15 min',
-                                  style: chunky(19),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'Tous sur le même Wi-Fi ou partage de connexion.',
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 20),
-                                FilledButton(
-                                  onPressed: () => connect(true),
-                                  child: const Text('Créer une table'),
-                                ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  children: [
-                                    const Expanded(child: Divider()),
-                                    Flexible(
-                                      flex: 5,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          '  OU REJOINS TES AMIS  ',
-                                          style: chunky(14),
-                                        ),
-                                      ),
-                                    ),
-                                    const Expanded(child: Divider()),
+                              Brand(state == null && !joining),
+                              const SizedBox(height: 18),
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xff202f5b),
+                                  borderRadius: BorderRadius.circular(26),
+                                  border: Border.all(color: ink, width: 3),
+                                  boxShadow: const [
+                                    BoxShadow(color: ink, offset: Offset(0, 6)),
                                   ],
                                 ),
-                                const SizedBox(height: 16),
-                                TextField(
-                                  onChanged: (v) => address = v,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Adresse IP de la table',
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (busy)
+                                      const LinearProgressIndicator()
+                                    else if (state == null) ...[
+                                      if (!joining) ...[
+                                        Text(
+                                          '3 à 8 joueurs   •   10 à 15 min',
+                                          style: chunky(19),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        const Text(
+                                          'Tous sur le même Wi-Fi ou partage de connexion.',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 18),
+                                        FilledButton(
+                                          onPressed: () => connect(true),
+                                          child: const Text('Créer une table'),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        OutlinedButton(
+                                          onPressed: () => setState(() {
+                                            joining = true;
+                                            message = '';
+                                          }),
+                                          child: const Text('Rejoindre'),
+                                        ),
+                                        const Divider(height: 28),
+                                        FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: const Color(
+                                              0xff43ebd4,
+                                            ),
+                                          ),
+                                          onPressed: practice,
+                                          icon: const Icon(
+                                            Icons.smart_toy_outlined,
+                                          ),
+                                          label: const FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text('Tester en solo'),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        const Text(
+                                          '2 joueurs simulés • Sans Wi-Fi',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ] else ...[
+                                        Text(
+                                          'Rejoindre une table',
+                                          style: chunky(24),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 18),
+                                        TextFormField(
+                                          initialValue: address,
+                                          onChanged: (v) => address = v,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Adresse IP de la table',
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        TextFormField(
+                                          initialValue: code,
+                                          onChanged: (v) => code = v,
+                                          keyboardType: TextInputType.number,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Code à 6 chiffres',
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        OutlinedButton(
+                                          onPressed: () => connect(false),
+                                          child: const Text('Rejoindre'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => leave(),
+                                          child: const Text('Retour'),
+                                        ),
+                                      ],
+                                      if (message.isNotEmpty) Text(message),
+                                    ] else ...[
+                                      Text(
+                                        solo != null
+                                            ? 'Solo   •   Tu es J1'
+                                            : "Joueur ${state['seat']}   ·   ${state['count']}/8 à table",
+                                        style: chunky(21),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 24),
+                                      if (state['phase'] == 'lobby' &&
+                                          host != null) ...[
+                                        const Text('Adresse(s) de la table'),
+                                        Text(
+                                          ips,
+                                          style: const TextStyle(fontSize: 22),
+                                        ),
+                                        Text(
+                                          'Code  ${host!.code}',
+                                          style: const TextStyle(
+                                            fontSize: 30,
+                                            color: Color(0xffffca28),
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 20),
+                                        FilledButton(
+                                          onPressed: state['count'] >= 3
+                                              ? host!.deal
+                                              : null,
+                                          child: const Text(
+                                            'Distribuer · 3 à 8 joueurs',
+                                          ),
+                                        ),
+                                      ] else if (state['phase'] == 'lobby')
+                                        const Text(
+                                          'En attente de la distribution…',
+                                        )
+                                      else
+                                        Board(
+                                          state,
+                                          visible,
+                                          () => setState(
+                                            () => visible = !visible,
+                                          ),
+                                          command,
+                                          () {
+                                            if (solo != null) {
+                                              solo!.deal();
+                                            } else {
+                                              host?.deal();
+                                            }
+                                          },
+                                        ),
+                                      TextButton(
+                                        onPressed: () => leave(),
+                                        child: Text(
+                                          host == null
+                                              ? 'Quitter'
+                                              : 'Fermer la table',
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
-                                const SizedBox(height: 12),
-                                TextField(
-                                  onChanged: (v) => code = v,
-                                  keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Code à 6 chiffres',
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                OutlinedButton(
-                                  onPressed: () => connect(false),
-                                  child: const Text('Rejoindre'),
-                                ),
-                                if (message.isNotEmpty) Text(message),
-                              ] else ...[
-                                Text(
-                                  "Joueur ${state['seat']}   ·   ${state['count']}/8 à table",
-                                  style: chunky(21),
-                                  textAlign: TextAlign.center,
-                                ),
+                              ),
+                              if (state == null && !busy) ...[
                                 const SizedBox(height: 24),
-                                if (state['phase'] == 'lobby' &&
-                                    host != null) ...[
-                                  const Text('Adresse(s) de la table'),
-                                  Text(
-                                    ips,
-                                    style: const TextStyle(fontSize: 22),
-                                  ),
-                                  Text(
-                                    'Code  ${host!.code}',
-                                    style: const TextStyle(
-                                      fontSize: 30,
-                                      color: Color(0xffffca28),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  FilledButton(
-                                    onPressed: state['count'] >= 3
-                                        ? host!.deal
-                                        : null,
-                                    child: const Text(
-                                      'Distribuer · 3 à 8 joueurs',
-                                    ),
-                                  ),
-                                ] else if (state['phase'] == 'lobby')
-                                  const Text('En attente de la distribution…')
-                                else
-                                  Board(
-                                    state,
-                                    visible,
-                                    () => setState(() => visible = !visible),
-                                    (Data m) {
-                                      if (host != null) {
-                                        host!.command(m);
-                                      } else {
-                                        client?.add(jsonEncode(m));
-                                      }
-                                    },
-                                    () => host?.deal(),
-                                  ),
-                                TextButton(
-                                  onPressed: () => leave(),
-                                  child: Text(
-                                    host == null
-                                        ? 'Quitter'
-                                        : 'Fermer la table',
-                                  ),
-                                ),
+                                const Signature(),
                               ],
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ),
         ),

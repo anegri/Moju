@@ -52,3 +52,22 @@ Conventions du prototype pour les cas ambigus
 - Un pouvoir par spectateur et par tentative. Avec plusieurs jaunes, les deux joueurs piochent une seule fois chacun. Chaque pari est évalué séparément.
 - Un joueur qui termine par un pouvoir gagne individuellement, avec égalité possible.
 - Quand la pioche est vide, la défausse est mélangée à nouveau.
+
+## Test sur un seul téléphone
+
+Choisir **Tester en solo** depuis l’accueil. Aucune connexion réseau ne s’ouvre.
+Tu es J1. Touche un mot pour engager, puis attends la réponse de J2 ou J3.
+Quand tu ne peux pas engager, un joueur simulé commence automatiquement.
+**Faire jouer J2** ou **Faire jouer J3** permet aussi de les laisser former le duo pour essayer les pouvoirs.
+Les joueurs simulés choisissent des cartes, sans analyser les mots ni écouter le micro.
+Décide du résultat oral en choisissant **Même mot** ou **Mots différents**.
+Le décompte, les restrictions de jeu, les pénalités et les quatre manches utilisent le même moteur qu'à plusieurs.
+
+## Identité et version
+
+Les crédits et la version de l’application proviennent de `lib/version.dart`.
+Le script de préparation reporte la version et le numéro de build dans le projet Flutter généré.
+Après modification de `assets/pico.svg`, exécuter `bash make-icons.sh` avec Inkscape et ImageMagick, puis conserver les fichiers générés dans Git.
+La police Lilita One est accompagnée de sa licence dans `assets/OFL.txt`.
+
+Les builds Android de test peuvent être signés avec une clé de débogage différente à chaque compilation. En cas de conflit de signature, désinstaller l’ancien APK de test avant d’installer le nouveau. Cette opération supprime les données locales de l’application.

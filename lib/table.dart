@@ -25,7 +25,7 @@ class TableServer {
 
   Future<void> accept(HttpRequest request) async {
     if (!WebSocketTransformer.isUpgradeRequest(request) ||
-        request.headers.value('origin') != null) {
+        request.headers['origin'] != null) {
       request.response.statusCode = 403;
       await request.response.close();
       return;
@@ -96,4 +96,54 @@ class TableServer {
       socket.close();
     }
   }
+}
+
+/// Only pass a well-formed public state and a single private hand to the UI.
+Data decodeTable(Object? raw) {
+  const invalid = FormatException('État de table incompatible');
+  if (raw is! String || raw.length > 8192) throw invalid;
+  final s = jsonDecode(raw);
+  if (s is! Data) throw invalid;
+  bool number(dynamic v, int min, int max) => v is int && v >= min && v <= max;
+  final n = s['count'];
+  if (!number(n, 1, 8) ||
+      !number(s['seat'], 1, n) ||
+      !number(s['round'], 0, 4) ||
+      !number(s['turn'], 0, 0x7fffffff) ||
+      !const [
+        'lobby',
+        'open',
+        'reply',
+        'red',
+        'yellow',
+        'judge',
+        'end',
+      ].contains(s['phase']) ||
+      s['note'] is! String ||
+      s['bets'] is! Data ||
+      s.containsKey('solo') ||
+      s.containsKey('hands')) {
+    throw invalid;
+  }
+  bool list(String key, int max, bool Function(dynamic) valid) {
+    final values = s[key];
+    return values is List && values.length <= max && values.every(valid);
+  }
+
+  if (!list('hand', pack.length, pack.contains) ||
+      !list('shown', 2, (v) => v is String && v.length < 64) ||
+      !list('scores', n, (v) => number(v, 0, 4 * pack.length)) ||
+      s['scores'].length != (s['phase'] == 'lobby' ? 0 : n)) {
+    throw invalid;
+  }
+  for (final key in ['pair', 'blocked', 'correct']) {
+    if (!list(key, n, (v) => number(v, 0, n - 1))) throw invalid;
+  }
+  for (final e in (s['bets'] as Data).entries) {
+    if (!number(int.tryParse(e.key), 0, n - 1) ||
+        !['+', '-'].contains(e.value)) {
+      throw invalid;
+    }
+  }
+  return s;
 }

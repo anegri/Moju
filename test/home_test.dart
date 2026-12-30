@@ -40,6 +40,7 @@ void main() {
 
   testWidgets('Accueil', (tester) async {
     await tester.pumpWidget(const Moju());
+    await tester.pump(const Duration(seconds: 3));
     expect(find.text('Créer une table'), findsOneWidget);
     expect(find.text('Rejoindre'), findsOneWidget);
   });

@@ -1,17 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 300 300">
-<g stroke="#111942" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
-<path fill="#ff5360" d="M75 112Q33 74 40 48Q65 44 91 66Q66 27 87 14Q118 20 130 64Q134 28 158 30L153 91Z"/>
-<path fill="#00d6cf" d="M43 198Q17 50 141 56Q227 56 226 153Q215 269 132 270Q57 271 43 198Z"/>
-<path stroke="none" fill="#008bce" d="M44 145Q71 242 193 225Q172 269 120 265Q45 256 44 145"/>
-<path fill="#fff6dc" d="M67 155C60 77 142 75 159 99C189 63 237 96 226 161L169 212Q77 227 67 155Z"/>
-<g fill="#111942" stroke="none">
-<ellipse cx="129" cy="142" rx="19" ry="25"/><ellipse cx="198" cy="132" rx="15" ry="22"/>
-<g fill="white"><circle cx="135" cy="133" r="7"/><circle cx="202" cy="125" r="6"/></g>
-<ellipse cx="97" cy="176" rx="15" ry="8" fill="#ff8476"/></g>
-<path fill="#fa5662" d="M144 188Q154 258 214 209L212 179Z"/>
-<path fill="#ffbf19" d="M135 185C160 128 270 130 258 225Q228 189 181 210Z"/>
-<path stroke="none" fill="#ff861b" d="M141 185Q225 167 254 214Q230 186 182 205Z"/>
-<path stroke="#fff4ba" d="M182 162Q202 154 218 162"/>
-<path fill="#00c8bf" d="M76 206Q31 193 20 255Q35 254 46 245L41 266Q94 248 76 206Z"/>
-<path fill="#ffbf19" d="M94 275Q92 242 109 249Q120 235 130 251Q146 245 144 274Q140 287 128 279Q118 291 108 280Q96 286 94 275Z"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 320 320">
+<title>Pico, le perroquet qui garde le secret</title>
+<g stroke="#101735" stroke-linejoin="round" stroke-linecap="round" stroke-width="8">
+<!-- crest and cheek tufts -->
+<path fill="#ff5165" d="M92 101C79 77 44 71 38 38Q75 29 104 56Q89 27 104 10Q145 21 148 62Q160 31 189 33Q191 62 158 89Z"/>
+<path fill="#00d9c6" d="M28 178C14 94 99 53 179 63C255 68 293 128 286 193L303 213L276 214L282 235L257 228C214 303 92 299 47 233L21 242L29 219L9 217Z"/>
+<path stroke="none" fill="#0585bc" d="M30 170Q55 222 134 222Q242 225 282 177L282 194L294 209L270 209L275 228L255 223C213 298 92 293 49 228L28 234L35 215L17 213Z"/>
+<path stroke="none" fill="#101735" d="M35 164Q32 95 102 89Q135 86 166 121Q205 75 250 104Q295 137 272 191L255 187Q216 240 157 226Q103 251 54 199L39 203Z"/>
+<!-- eyes -->
+<circle cx="102" cy="158" r="60" fill="#fffbed"/>
+<circle cx="222" cy="151" r="55" fill="#fffbed"/>
+<g fill="#101735" stroke="none"><circle cx="129" cy="164" r="10"/><circle cx="204" cy="148" r="10"/></g>
+<path d="M66 110Q96 88 126 107M208 102Q240 94 257 121" stroke="#e6e1d6" stroke-width="6" fill="none"/>
+<!-- hooked bill -->
+<path fill="#fa6346" d="M115 222Q128 300 193 271L196 215Z"/>
+<path fill="#ffbd13" d="M110 218C123 179 173 173 204 197Q251 229 206 298Q201 258 163 252Q122 247 110 218Z"/>
+<path fill="#ff871c" stroke="none" d="M220 224Q231 245 208 286Q200 253 170 249Q134 245 120 227Q189 253 220 224"/>
+<path d="M136 206Q147 197 160 197" fill="none" stroke="#fff1a7" stroke-width="6"/>
+<!-- two crossed plasters -->
+<g transform="translate(158 244) rotate(-35)" stroke-width="5">
+<rect x="-43" y="-13" width="86" height="26" rx="12" fill="#ee5067"/>
+<rect x="-13" y="-42" width="26" height="84" rx="12" fill="#ff8090"/>
+<rect stroke="none" fill="#fff2d6" x="-9" y="-9" width="18" height="18" rx="4"/>
+<path stroke-width="4" d="M0 -29v1M0 29v1M29 0h1M-29 0h1"/>
+</g></g></svg>
