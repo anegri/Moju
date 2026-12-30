@@ -1,3 +1,4 @@
+import 'catalog.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'brand.dart';
@@ -5,10 +6,18 @@ import 'version.dart';
 
 class Signature extends StatelessWidget {
   const Signature({super.key});
+  String _count(int n) =>
+      n < 1000 ? '$n' : '${n ~/ 1000} ${(n % 1000).toString().padLeft(3, '0')}';
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Text(credits, style: chunky(17), textAlign: TextAlign.center),
+      const SizedBox(height: 6),
+      Text(
+        '${_count(pack.length)} cartes • ${_count(2 * pack.length)} indices',
+        style: chunky(17, sun),
+        textAlign: TextAlign.center,
+      ),
       const SizedBox(height: 6),
       const Text(
         'Version $appVersion',

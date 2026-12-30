@@ -9,13 +9,13 @@ import 'package:moju/table.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('640 cartes et 1280 indices courts sans doublon', () {
-    expect(pack, hasLength(640));
+  test('1000 cartes et 2000 indices courts sans doublon', () {
+    expect(pack, hasLength(1000));
     final seen = <String>{};
     for (final group in families) {
-      expect(group, hasLength(128));
+      expect(group, hasLength(200));
       for (final sign in ['+', '-']) {
-        expect(group.where((c) => power(c) == sign), hasLength(16));
+        expect(group.where((c) => power(c) == sign), hasLength(25));
       }
       for (final c in group) {
         expect(words(c), hasLength(2));
@@ -36,7 +36,7 @@ void main() {
         }
       }
     }
-    expect(seen, hasLength(1280));
+    expect(seen, hasLength(2000));
   });
 
   test('Plusieurs cycles et reprises, y compris au milieu d’une main', () {
@@ -62,13 +62,13 @@ void main() {
           inInclusiveRange(1, 2),
         );
         for (final card in hand) {
-          expect(index - (last[card] ?? -10000), greaterThan(320));
+          expect(index - (last[card] ?? -10000), greaterThan(500));
           last[card] = index++;
         }
       }
       for (int i = 0; i < round % 11; i++) {
         final card = deck.take(available);
-        expect(index - (last[card] ?? -10000), greaterThan(320));
+        expect(index - (last[card] ?? -10000), greaterThan(500));
         last[card] = index++;
       }
       deck.checkpoint();
@@ -93,13 +93,37 @@ void main() {
     },
   );
 
-  test('Seize distributions à huit joueurs avant le premier retour', () {
+  test('Vingt-cinq distributions à huit joueurs avant le premier retour', () {
     final deck = Deck(saved: 'ancienne version');
     final seen = <String>{};
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 25; i++) {
       final g = Game(deck: deck)..start(8);
       seen.addAll(g.hands.expand((h) => h));
       expect(seen, hasLength((i + 1) * 40));
     }
+  });
+  test('Une mise à jour commence par les 360 cartes inédites', () {
+    final pools = [
+      for (final f in families)
+        [
+          for (final special in [false, true])
+            [
+              for (int i = 0; i < 128; i++)
+                if (power(f[i]).isNotEmpty == special) i,
+            ],
+        ],
+    ];
+    final ids = [
+      for (int i = 0; i < 640; i++)
+        (i % 5) * 128 + pools[i % 5][i % 4 == 0 ? 1 : 0].removeLast(),
+    ];
+    final deck = Deck(saved: [97, ...ids].join(','));
+    final available = pack.toSet();
+    final added = List.generate(360, (_) => deck.take(available));
+    expect(
+      added.toSet().containsAll(families.expand((f) => f.skip(128))),
+      isTrue,
+    );
+    expect(available.length, 640);
   });
 }

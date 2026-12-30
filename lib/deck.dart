@@ -18,13 +18,20 @@ class Deck {
 
   bool _restore(String value) {
     final entries = value.split(',');
-    if (entries.length != pack.length + 1) return false;
+    const previousSize = 640;
+    final size = entries.length - 1;
+    if (size != pack.length && size != previousSize) return false;
     final cursor = int.tryParse(entries.removeAt(0));
-    if (cursor == null || cursor < 0 || cursor > pack.length) return false;
+    if (cursor == null || cursor < 0 || cursor > size) return false;
     final ids = entries.map((x) => int.tryParse(x) ?? -1).toList();
-    if (ids.toSet().length != pack.length ||
-        ids.any((i) => i < 0 || i >= pack.length)) {
+    if (ids.toSet().length != size || ids.any((i) => i < 0 || i >= size)) {
       return false;
+    }
+    if (size == previousSize) {
+      // v1.2 had 128 cards per family. Their order in each family is stable.
+      for (int i = 0; i < size; i++) {
+        ids[i] = (ids[i] ~/ 128) * families.first.length + ids[i] % 128;
+      }
     }
     // Each column must remain a family, with one power every four cards.
     final offset = ids.indexWhere(_special);
@@ -34,6 +41,21 @@ class Deck {
           _special(ids[i]) != (i % 4 == offset)) {
         return false;
       }
+    }
+    if (size == previousSize) {
+      // Align to a complete 20-card block so family and power slots match.
+      // Deal all new cards first, keeping the latest old draws at the back.
+      final start = ((cursor + 19) ~/ 20) * 20;
+      final added = List.generate(
+        pack.length,
+        (i) => i,
+      ).where((id) => id % families.first.length >= 128).toList();
+      _order = [
+        ..._mix(added, offset: offset),
+        ...ids.skip(start),
+        ...ids.take(start),
+      ];
+      return true;
     }
     _order = ids;
     _cursor = cursor;
@@ -67,7 +89,7 @@ class Deck {
     _dirty = true;
     for (var i = 0; i < 2 * pack.length; i++) {
       if (_cursor == _order.length) {
-        // Keep the most recent half out of the next 320 draws.
+        // Keep the most recent half out of the next 500 draws.
         final mid = _order.length ~/ 2;
         final phase = _order.indexWhere(_special);
         _order = [

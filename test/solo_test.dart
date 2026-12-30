@@ -15,6 +15,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(const Moju());
       expect(find.text(credits), findsOneWidget);
+      expect(find.text('1 000 cartes • 2 000 indices'), findsOneWidget);
       expect(find.text('Version $appVersion'), findsOneWidget);
       Future<void> tap(Finder item) async {
         await tester.ensureVisible(item);
