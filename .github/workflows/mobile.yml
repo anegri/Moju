@@ -1,0 +1,51 @@
+name: Moju
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: android
+            artifact: native/build/app/outputs/flutter-apk/app-debug.apk
+          - os: macos-latest
+            target: ios
+            artifact: native/Moju-simulator.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash prepare.sh
+      - working-directory: native
+        run: |
+          flutter analyze
+          flutter test
+      - if: matrix.target == 'android'
+        working-directory: native
+        run: flutter build apk --debug
+      - if: matrix.target == 'ios'
+        working-directory: native
+        run: |
+          flutter build ios --simulator --debug
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app Moju-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moju-${{ matrix.target }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
