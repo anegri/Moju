@@ -165,11 +165,12 @@ class Brand extends StatelessWidget {
         ),
       ),
     );
-    if (!large)
+    if (!large) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [bird, logo],
       );
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: SizedBox(

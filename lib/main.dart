@@ -93,8 +93,9 @@ class _MojuState extends State<Moju> {
         client = socket;
         socket.pingInterval = const Duration(seconds: 10);
         void lost() {
-          if (mounted && client == socket)
+          if (mounted && client == socket) {
             leave('Table fermée ou code incorrect.');
+          }
         }
 
         socket.listen(
