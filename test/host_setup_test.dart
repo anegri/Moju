@@ -39,9 +39,14 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    expect(
+      find.textContaining('En 4G/5G, active le partage de connexion'),
+      findsOneWidget,
+    );
     await tap('Créer une table');
     await t.pump(const Duration(seconds: 3));
     expect(find.text('En attente d’un réseau'), findsOneWidget);
+    expect(find.textContaining('se connecter à ton Wi-Fi'), findsOneWidget);
     expect(find.text('Partage de connexion'), findsOneWidget);
     expect(scans, greaterThan(1));
     await tap('Retour');

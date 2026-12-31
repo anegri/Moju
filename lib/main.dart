@@ -370,7 +370,7 @@ class _MojuState extends State<Moju> {
                                         const Text(
                                           kIsWeb
                                               ? 'Ouvrez ce site et partagez le code de la table.'
-                                              : 'Sur le même Wi-Fi, tes amis peuvent jouer dans leur navigateur.',
+                                              : 'Connectez-vous tous au même Wi-Fi.\nEn 4G/5G, active le partage de connexion.',
                                           textAlign: TextAlign.center,
                                         ),
                                         const SizedBox(height: 18),
@@ -477,7 +477,9 @@ class _MojuState extends State<Moju> {
                                           ),
                                           const SizedBox(height: 8),
                                           const Text(
-                                            'Sur le même Wi-Fi, scanne ce QR code ou ouvre cette adresse dans ton navigateur.',
+                                            kIsWeb
+                                                ? 'Sur le même Wi-Fi, scanne ce QR code ou ouvre cette adresse dans ton navigateur.'
+                                                : '1. Connecte-toi au Wi-Fi de l’hôte.\n2. Scanne ce QR code ou ouvre cette adresse dans ton navigateur.',
                                             textAlign: TextAlign.center,
                                           ),
                                           SelectableText(

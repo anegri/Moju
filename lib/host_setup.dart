@@ -183,7 +183,7 @@ class _HostSetupState extends State<HostSetup> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'La 4G ou la 5G seule ne suffit pas. Active ton point d’accès et invite les autres à s’y connecter, ou rejoignez tous le même Wi-Fi.',
+              'Tu es en 4G/5G ? Active le partage de connexion sur ce téléphone. Tes amis doivent ensuite se connecter à ton Wi-Fi.\n\nVous pouvez aussi tous rejoindre le même réseau Wi-Fi.',
               textAlign: TextAlign.center,
             ),
             if (android && !settingsUnavailable) ...[
@@ -205,7 +205,7 @@ class _HostSetupState extends State<HostSetup> {
             Text(
               settingsUnavailable
                   ? 'Ouvre les réglages réseau de ton téléphone, puis reviens ici.'
-                  : 'Reviens ici après activation. Le QR code apparaîtra dès que le réseau sera prêt.',
+                  : 'Reviens dans Moju pour afficher le QR code à scanner.',
               textAlign: TextAlign.center,
             ),
           ],
