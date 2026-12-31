@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -116,7 +118,7 @@ class _MojuState extends State<Moju> {
   }
 
   WebSocket? client;
-  String address = '', code = '', message = '', ips = '';
+  String address = '', code = '', message = '';
   bool busy = false, visible = false;
   Map<String, dynamic>? snapshot;
 
@@ -138,6 +140,7 @@ class _MojuState extends State<Moju> {
     ws?.sink.close();
     solo?.close();
     solo = null;
+    if (host != null) unawaited(_screen(false));
     host?.close();
     host = null;
     client?.close();
@@ -164,6 +167,68 @@ class _MojuState extends State<Moju> {
     super.dispose();
   }
 
+  final navigator = GlobalKey<NavigatorState>();
+
+  Future<void> _screen(bool active) async {
+    try {
+      await WakelockPlus.toggle(enable: active);
+    } on Exception {
+      // The room can still run when keeping the screen awake is unavailable.
+    }
+  }
+
+  Future<void> _openTable() async {
+    final networks = await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    );
+    if (!mounted) return;
+    final options = <InternetAddress, String>{
+      for (final network in networks)
+        if (!RegExp(
+          r'^(rmnet|pdp_ip|utun|tun[0-9]|ccmni|v4-rmnet|wwan|ipsec)',
+        ).hasMatch(network.name))
+          for (final ip in network.addresses)
+            if (privateAddress(ip) && !ip.isLoopback) ip: network.name,
+    };
+    if (options.isEmpty) {
+      leave('Active le Wi-Fi ou le partage de connexion puis réessaie.');
+      return;
+    }
+    final ip = options.length == 1
+        ? options.keys.first
+        : await showDialog<InternetAddress>(
+            context: navigator.currentContext!,
+            builder: (context) => SimpleDialog(
+              title: const Text('Choisis le Wi-Fi ou le point d’accès'),
+              children: [
+                for (final option in options.entries)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(context, option.key),
+                    child: Text('${option.value}  ·  ${option.key.address}'),
+                  ),
+              ],
+            ),
+          );
+    if (!mounted) return;
+    if (ip == null) {
+      leave();
+      return;
+    }
+    final files = <String, List<int>>{};
+    for (final asset in TableServer.assets.entries) {
+      final bytes = await rootBundle.load(asset.value.$1);
+      files[asset.key] = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
+      );
+    }
+    if (!mounted) return;
+    final table = TableServer(update, deck: deck);
+    host = table;
+    await table.start(bind: ip, files: files);
+    if (mounted && host == table) unawaited(_screen(true));
+  }
+
   Future<void> connect(bool create) async {
     setState(() {
       busy = true;
@@ -175,17 +240,7 @@ class _MojuState extends State<Moju> {
         return;
       }
       if (create) {
-        final networks = await NetworkInterface.list(
-          type: InternetAddressType.IPv4,
-        );
-        if (!mounted) return;
-        ips = networks
-            .expand((n) => n.addresses)
-            .map((a) => a.address)
-            .join('\n');
-        if (ips.isEmpty) throw const SocketException('Wi-Fi');
-        host = TableServer(update, deck: deck);
-        await host!.start();
+        await _openTable();
       } else {
         final ip = InternetAddress.tryParse(address.trim());
         if (ip == null ||
@@ -238,6 +293,7 @@ class _MojuState extends State<Moju> {
     final state = snapshot;
 
     return MaterialApp(
+      navigatorKey: navigator,
       title: 'Moju',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -327,7 +383,7 @@ class _MojuState extends State<Moju> {
                                         const Text(
                                           kIsWeb
                                               ? 'Ouvrez ce site et partagez le code de la table.'
-                                              : 'Tous sur le même Wi-Fi ou partage de connexion.',
+                                              : 'Sur le même Wi-Fi, tes amis peuvent jouer dans leur navigateur.',
                                           textAlign: TextAlign.center,
                                         ),
                                         const SizedBox(height: 18),
@@ -411,15 +467,6 @@ class _MojuState extends State<Moju> {
                                       const SizedBox(height: 24),
                                       if (state['phase'] == 'lobby' &&
                                           owner) ...[
-                                        if (!kIsWeb)
-                                          const Text('Adresse(s) de la table'),
-                                        if (!kIsWeb)
-                                          Text(
-                                            ips,
-                                            style: const TextStyle(
-                                              fontSize: 22,
-                                            ),
-                                          ),
                                         Text(
                                           'Code  ${kIsWeb ? room : host!.code}',
                                           style: const TextStyle(
@@ -428,12 +475,13 @@ class _MojuState extends State<Moju> {
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
-                                        if (kIsWeb) ...[
+                                        ...[
                                           const SizedBox(height: 12),
                                           Center(
                                             child: QrImageView(
-                                              data:
-                                                  '${Uri.base.origin}/?table=$room',
+                                              data: kIsWeb
+                                                  ? '${Uri.base.origin}/?table=$room'
+                                                  : host!.invitation,
                                               backgroundColor: Colors.white,
                                               size: 178,
                                               semanticsLabel:
@@ -442,14 +490,24 @@ class _MojuState extends State<Moju> {
                                           ),
                                           const SizedBox(height: 8),
                                           const Text(
-                                            'Scanne ce code sur le même Wi-Fi.',
+                                            'Sur le même Wi-Fi, scanne ce QR code ou ouvre cette adresse dans ton navigateur.',
                                             textAlign: TextAlign.center,
                                           ),
                                           SelectableText(
-                                            Uri.base.origin,
+                                            kIsWeb
+                                                ? Uri.base.origin
+                                                : host!.address,
                                             textAlign: TextAlign.center,
                                           ),
                                         ],
+                                        if (!kIsWeb)
+                                          const Padding(
+                                            padding: EdgeInsets.only(top: 10),
+                                            child: Text(
+                                              'Garde Moju ouvert sur ce téléphone.',
+                                              textAlign: TextAlign.center,
+                                            ),
+                                          ),
                                         const SizedBox(height: 20),
                                         FilledButton(
                                           onPressed: state['count'] >= 3
@@ -462,6 +520,11 @@ class _MojuState extends State<Moju> {
                                       ] else if (state['phase'] == 'lobby')
                                         const Text(
                                           'En attente de la distribution…',
+                                        )
+                                      else if (state['waiting'] != null)
+                                        Text(
+                                          "En pause · Reconnexion de J${(state['waiting'] as List).join(', J')} (60 s maximum).",
+                                          textAlign: TextAlign.center,
                                         )
                                       else
                                         Board(

@@ -1,5 +1,17 @@
 # Moju
-## Jouer dans le navigateur sur le même Wi-Fi
+
+## Héberger sur un téléphone, jouer dans le navigateur
+
+1. Installer l’APK de test **Moju-android** sur le téléphone hôte. Les autres joueurs ont seulement besoin de leur navigateur.
+2. Connecter tout le monde au même Wi-Fi ou au point d’accès de l’hôte. Dans Moju, choisir **Créer une table** et autoriser l’accès au réseau local. Si plusieurs adresses apparaissent, choisir celle du Wi-Fi utilisé par les invités.
+3. Chaque invité scanne le QR code avec son appareil photo. On peut aussi ouvrir l’adresse affichée (par exemple `http://192.168.1.12:8732`) puis saisir les six chiffres.
+4. À partir de trois joueurs et jusqu’à huit, hôte compris, toucher **Distribuer 5 cartes**. Chaque invité retrouve sa main privée dans son onglet.
+
+Garder Moju au premier plan sur l’hôte. En cours de partie, une coupure côté navigateur suspend le jeu pendant au maximum 60 secondes. Revenir au même onglet pour récupérer sa place. Une déconnexion prolongée ou un départ volontaire ramène la table au salon.
+
+Le téléphone fournit lui-même la page, les images et le jeu, sans ordinateur ni Internet. Les échanges HTTP et WebSocket ne sont pas chiffrés. Utiliser un réseau de confiance où les appareils peuvent communiquer. Si le QR code ne fonctionne pas, essayer l’adresse en HTTP, vérifier le réseau choisi et l’isolation des clients Wi-Fi. Ne pas exposer le port 8732 sur Internet.
+
+## Variante avec un ordinateur hôte
 
 1. Télécharger le serveur **Moju-Web** pour son ordinateur depuis [GitHub Actions](https://github.com/anegri/Moju/actions/workflows/web.yml), puis extraire toute l’archive. Garder le dossier `web` à côté du programme.
 2. Sur Windows, lancer `Moju.exe`. Sur Linux x64 ou Mac Apple Silicon, ouvrir un terminal dans le dossier, lancer `chmod +x Moju`, puis `./Moju`. Ces exécutables de test ne sont pas signés.
@@ -13,7 +25,7 @@ Pour compiler depuis les sources, exécuter `bash prepare.sh` puis, dans `native
 
 ## Développement
 
-Modifier les sources Flutter dans `lib/` et les tests dans `test/`.
+Modifier les sources Flutter dans `lib/`, le client web des invités dans `guest/` et les tests dans `test/`.
 Avec Flutter 3.41.5, exécuter depuis la racine du dépôt
 
 ```sh

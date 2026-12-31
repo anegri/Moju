@@ -1,20 +1,61 @@
 import 'deck.dart';
 import 'game.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+bool privateAddress(InternetAddress address) {
+  final b = address.rawAddress;
+  return b.length == 4 &&
+      (address.isLoopback ||
+          b[0] == 10 ||
+          b[0] == 192 && b[1] == 168 ||
+          b[0] == 172 && b[1] >= 16 && b[1] <= 31 ||
+          b[0] == 169 && b[1] == 254);
+}
+
+class _Seat {
+  _Seat(this.key);
+  final String? key;
+  WebSocket? socket;
+  Timer? expiry;
+}
+
 class TableServer {
-  TableServer(this.onState, {Deck? deck}) : game = Game(deck: deck);
-  final void Function(Map<String, dynamic>) onState;
+  TableServer(
+    this.onState, {
+    Deck? deck,
+    this.grace = const Duration(seconds: 60),
+  }) : game = Game(deck: deck);
+  final void Function(Data) onState;
+  final Duration grace;
   final code = (100000 + Random.secure().nextInt(900000)).toString();
-  final peers = <WebSocket>[];
+  final _peers = <_Seat>[];
   HttpServer? server;
   Game game;
   bool closed = false;
+  Map<String, List<int>> _files = const {};
+  static const assets = {
+    '/': ('assets/guest/index.html', 'text/html; charset=utf-8'),
+    '/style.css': ('assets/guest/style.css', 'text/css; charset=utf-8'),
+    '/app.js': ('assets/guest/app.js', 'text/javascript; charset=utf-8'),
+    '/pico.png': ('assets/pico.png', 'image/png'),
+    '/Lilita.ttf': ('assets/Lilita.ttf', 'font/ttf'),
+  };
+  String get address => 'http://${server!.address.address}:${server!.port}';
+  String get invitation => '$address/#$code';
+  bool get paused => _peers.any((p) => p.socket == null);
 
-  Future<void> start() async {
-    final listener = await HttpServer.bind(InternetAddress.anyIPv4, 8732);
+  Future<void> start({
+    InternetAddress? bind,
+    int port = 8732,
+    Map<String, List<int>> files = const {},
+  }) async {
+    final ip = bind ?? InternetAddress.loopbackIPv4;
+    if (!privateAddress(ip)) throw const SocketException('Adresse non locale');
+    _files = files;
+    final listener = await HttpServer.bind(ip, port);
     server = listener;
     if (closed) {
       await listener.close(force: true);
@@ -25,77 +66,160 @@ class TableServer {
   }
 
   Future<void> accept(HttpRequest request) async {
-    if (!WebSocketTransformer.isUpgradeRequest(request) ||
-        request.headers['origin'] != null) {
-      request.response.statusCode = 403;
-      await request.response.close();
-      return;
-    }
-    WebSocket socket;
     try {
-      socket = await WebSocketTransformer.upgrade(request);
-    } catch (_) {
-      return;
-    }
-    if (closed ||
-        request.uri.path != '/$code' ||
-        game.round > 0 ||
-        peers.length >= 7) {
-      await socket.close(1008, 'Code incorrect ou table fermée');
-      return;
-    }
-    peers.add(socket);
-    socket.pingInterval = const Duration(seconds: 10);
-    socket.listen(
-      (data) {
-        if (closed || data is! String || data.length > 512) return;
-        final index = peers.indexOf(socket);
-        if (index < 0) return;
-        try {
-          final m = jsonDecode(data);
-          if (m is Data && game.act(index + 1, m)) publish();
-        } on FormatException {
-          return;
+      final info = request.connectionInfo;
+      final origins = request.headers['origin'];
+      if (closed ||
+          info == null ||
+          !privateAddress(info.remoteAddress) ||
+          request.headers.host != server!.address.address ||
+          request.method != 'GET' ||
+          (origins != null &&
+              (origins.length != 1 || origins.first != address))) {
+        request.response.statusCode = 403;
+        await request.response.close();
+        return;
+      }
+      if (!WebSocketTransformer.isUpgradeRequest(request)) {
+        final path = request.uri.path;
+        final data = _files[path];
+        final response = request.response;
+        if (data == null || !assets.containsKey(path)) {
+          response.statusCode = 404;
+        } else {
+          response.headers
+            ..set('Content-Type', assets[path]!.$2)
+            ..set('Cache-Control', 'no-store')
+            ..set('X-Content-Type-Options', 'nosniff')
+            ..set('Referrer-Policy', 'no-referrer')
+            ..set(
+              'Content-Security-Policy',
+              "default-src 'self'; connect-src 'self' ws://${server!.address.address}:${server!.port}; frame-ancestors 'none'; base-uri 'none'",
+            );
+          response.add(data);
         }
-      },
-      onError: (Object _) {},
-      onDone: () {
-        if (!closed && peers.remove(socket)) {
-          game = Game(deck: game.deck);
-          publish();
-        }
-      },
-    );
+        await response.close();
+        return;
+      }
+      final socket = await WebSocketTransformer.upgrade(request);
+      final resume = request.uri.queryParameters['resume'];
+      final existing = resume == null
+          ? null
+          : _peers.where((p) => p.key == resume).firstOrNull;
+      if (closed ||
+          request.uri.path != '/$code' ||
+          (resume != null && existing == null) ||
+          (existing == null && (game.round > 0 || _peers.length >= 7))) {
+        await socket.close(
+          1008,
+          'Code incorrect, table pleine ou partie en cours',
+        );
+        return;
+      }
+      final browser = origins != null;
+      final key = browser
+          ? base64Url.encode(List.generate(24, (_) => _entropy.nextInt(256)))
+          : null;
+      final seat = existing ?? _Seat(key);
+      if (existing == null) _peers.add(seat);
+      seat.expiry?.cancel();
+      final previous = seat.socket;
+      seat.socket = socket;
+      previous?.close(4001, 'Session reprise');
+      socket.pingInterval = const Duration(seconds: 12);
+      socket.listen(
+        (data) {
+          if (closed ||
+              seat.socket != socket ||
+              data is! String ||
+              data.length > 512) {
+            return;
+          }
+          final index = _peers.indexOf(seat);
+          if (index < 0) return;
+          try {
+            final m = jsonDecode(data);
+            if (m is! Data) return;
+            if (m['action'] == 'leave') {
+              _remove(seat);
+              socket.close(1000);
+            } else if (!paused && game.act(index + 1, m)) {
+              publish();
+            }
+          } on FormatException {
+            return;
+          }
+        },
+        onError: (Object _) {},
+        onDone: () {
+          if (closed || seat.socket != socket) return;
+          seat.socket = null;
+          if (seat.key == null || game.round == 0) {
+            _remove(seat);
+          } else {
+            seat.expiry = Timer(grace, () => _remove(seat));
+            publish();
+          }
+        },
+      );
+      publish();
+    } on Exception {
+      // A browser may cancel a request, for example when it refreshes.
+      try {
+        await request.response.close();
+      } on Exception {
+        return;
+      }
+    }
+  }
+
+  static final _entropy = Random.secure();
+  void _remove(_Seat seat) {
+    if (closed || !_peers.remove(seat)) return;
+    seat.expiry?.cancel();
+    seat.socket = null;
+    game = Game(deck: game.deck);
     publish();
   }
 
   void deal() {
-    game.start(peers.length + 1);
+    if (closed || paused) return;
+    game.start(_peers.length + 1);
     publish();
   }
 
   void command(Data m) {
-    if (game.act(0, m)) publish();
+    if (!closed && !paused && game.act(0, m)) publish();
   }
 
   void publish() {
-    Map<String, dynamic> state(int index) => {
+    Data state(int index) => {
       'seat': index + 1,
-      'count': peers.length + 1,
+      'count': _peers.length + 1,
+      if (paused)
+        'waiting': [
+          for (var i = 0; i < _peers.length; i++)
+            if (_peers[i].socket == null) i + 2,
+        ],
       ...game.view(index),
     };
     onState(state(0));
-    for (var i = 0; i < peers.length; i++) {
-      peers[i].add(jsonEncode(state(i + 1)));
+    for (var i = 0; i < _peers.length; i++) {
+      final seat = _peers[i];
+      seat.socket?.add(
+        jsonEncode({...state(i + 1), if (seat.key != null) 'resume': seat.key}),
+      );
     }
   }
 
   void close() {
     closed = true;
     server?.close(force: true);
-    for (final socket in peers) {
-      socket.close();
+    for (final seat in _peers) {
+      seat.expiry?.cancel();
+      seat.socket?.close(1000, 'Table fermée');
     }
+    _peers.clear();
   }
 }
 
@@ -131,6 +255,10 @@ Data decodeTable(Object? raw) {
     return values is List && values.length <= max && values.every(valid);
   }
 
+  if (s.containsKey('waiting') &&
+      !list('waiting', n - 1, (v) => number(v, 2, n))) {
+    throw invalid;
+  }
   if (!list('hand', pack.length, pack.contains) ||
       !list('shown', 2, (v) => v is String && v.length < 64) ||
       !list('scores', n, (v) => number(v, 0, 4 * pack.length)) ||

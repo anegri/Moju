@@ -6,9 +6,9 @@ p = Path('native/pubspec.yaml')
 s = p.read_text()
 if '  shared_preferences:' in s:
     import re
-    s=re.sub(r'^  (shared_preferences|qr_flutter|web_socket_channel|shelf|shelf_static|shelf_web_socket): .*\n','',s,flags=re.M)
+    s=re.sub(r'^  (wakelock_plus|shared_preferences|qr_flutter|web_socket_channel|shelf|shelf_static|shelf_web_socket): .*\n','',s,flags=re.M)
 if '  shared_preferences:' not in s:
-    p.write_text(s.replace('dependencies:', 'dependencies:\n  shared_preferences: 2.5.4\n  qr_flutter: 4.1.0\n  web_socket_channel: ^3.0.3\n  shelf: ^1.4.2\n  shelf_static: ^1.1.3\n  shelf_web_socket: ^3.0.0', 1))
+    p.write_text(s.replace('dependencies:', 'dependencies:\n  wakelock_plus: 1.4.0\n  shared_preferences: 2.5.4\n  qr_flutter: 4.1.0\n  web_socket_channel: ^3.0.3\n  shelf: ^1.4.2\n  shelf_static: ^1.1.3\n  shelf_web_socket: ^3.0.0', 1))
 PY
 cp lib/*.dart native/lib/
 mkdir -p native/test
@@ -86,4 +86,13 @@ p = Path('native/pubspec.yaml')
 s=p.read_text()
 if 'family: Roboto' not in s:
     p.write_text(s.replace('    - assets/OFL.txt','    - assets/OFL.txt\n    - assets/Roboto_LICENSE.txt').replace('    - family: Lilita','    - family: Roboto\n      fonts:\n        - asset: assets/Roboto-Regular.ttf\n    - family: Lilita'))
+PY
+mkdir -p native/assets/guest
+cp guest/index.html guest/app.js guest/style.css native/assets/guest/
+python3 - <<'PY'
+from pathlib import Path
+p=Path('native/pubspec.yaml')
+s=p.read_text()
+if '    - assets/guest/' not in s:
+    p.write_text(s.replace('    - assets/pico.png','    - assets/pico.png\n    - assets/guest/\n    - assets/Lilita.ttf'))
 PY
