@@ -3,9 +3,9 @@
 ## Héberger sur un téléphone, jouer dans le navigateur
 
 1. Installer l’APK de test **Moju-android** sur le téléphone hôte. Les autres joueurs ont seulement besoin de leur navigateur.
-2. Connecter tout le monde au même Wi-Fi ou au point d’accès de l’hôte. Dans Moju, choisir **Créer une table** et autoriser l’accès au réseau local. Si plusieurs adresses apparaissent, choisir celle du Wi-Fi utilisé par les invités.
+2. Dans Moju, choisir **Créer une table** et autoriser l’accès au réseau local. La 4G/5G seule ne suffit pas. Si aucun réseau local n’est disponible, Moju attend et propose les réglages sur Android. Activer le partage de connexion et y connecter les invités, ou rejoindre le même Wi-Fi. Revenir dans Moju pour afficher le QR code. Si plusieurs adresses apparaissent, choisir celle du Wi-Fi utilisé par les invités.
 3. Chaque invité scanne le QR code avec son appareil photo. On peut aussi ouvrir l’adresse affichée (par exemple `http://192.168.1.12:8732`) puis saisir les six chiffres.
-4. À partir de trois joueurs et jusqu’à huit, hôte compris, toucher **Distribuer 5 cartes**. Chaque invité retrouve sa main privée dans son onglet.
+4. À partir de trois joueurs et jusqu’à huit, hôte compris, toucher **Distribuer · 3 à 8 joueurs**. Chaque invité retrouve sa main privée dans son onglet.
 
 Garder Moju au premier plan sur l’hôte. En cours de partie, une coupure côté navigateur suspend le jeu pendant au maximum 60 secondes. Revenir au même onglet pour récupérer sa place. Une déconnexion prolongée ou un départ volontaire ramène la table au salon.
 
@@ -53,7 +53,7 @@ et à la demande. Ouvrir une exécution puis télécharger les artefacts.
 1. Activer le partage de connexion sur un téléphone, puis connecter les autres à son Wi-Fi. Un routeur Wi-Fi commun convient aussi.
 2. Sur le téléphone hôte, choisir **Créer une table**. Autoriser le réseau local et garder Moju ouvert au premier plan.
 3. Sur chaque autre téléphone, saisir l’adresse IPv4 de l’hôte sur ce réseau et le code affiché. Choisir **Rejoindre**. Si plusieurs adresses apparaissent, essayer celle du réseau partagé. Sur un hotspot, elle correspond généralement à la passerelle Wi-Fi.
-4. À partir de trois joueurs et jusqu’à huit, l’hôte peut choisir **Distribuer 5 cartes**. Chaque joueur touche **Voir ma main**, puis **Masquer ma main**.
+4. À partir de trois joueurs et jusqu’à huit, l’hôte peut choisir **Distribuer · 3 à 8 joueurs**. Chaque joueur touche **Voir ma main**, puis **Masquer ma main**.
 5. Pour recommencer, fermer la table et en créer une autre. Le départ d’un invité annule la partie en cours.
 
 La partie dure quatre manches. Utiliser la même version sur tous les téléphones.

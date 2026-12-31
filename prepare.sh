@@ -1,5 +1,6 @@
 set -eu
 flutter create --empty --org com.anegri --project-name moju --platforms android,ios,web native
+cp android/MainActivity.kt native/android/app/src/main/kotlin/com/anegri/moju/MainActivity.kt
 python3 - <<'PY'
 from pathlib import Path
 p = Path('native/pubspec.yaml')

@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'history.dart';
+import 'host_setup.dart';
 import 'deck.dart';
 import 'dart:async';
 import 'welcome.dart';
@@ -22,7 +23,8 @@ Future<void> main() async {
 }
 
 class Moju extends StatefulWidget {
-  const Moju({super.key, this.deck});
+  const Moju({super.key, this.deck, this.discover = findNetworks});
+  final FindNetworks discover;
   final Deck? deck;
   @override
   State<Moju> createState() => _MojuState();
@@ -93,7 +95,7 @@ class _MojuState extends State<Moju> {
   }
 
   Solo? solo;
-  bool intro = true, joining = false;
+  bool intro = true, joining = false, preparing = false;
   Timer? handshake;
   HttpClient? transport;
 
@@ -125,6 +127,7 @@ class _MojuState extends State<Moju> {
   void update(Map<String, dynamic> state) {
     if (!mounted) return;
     setState(() {
+      preparing = false;
       snapshot = state;
       if (state['phase'] == 'lobby') visible = false;
       busy = false;
@@ -153,6 +156,7 @@ class _MojuState extends State<Moju> {
     disconnect();
     visible = false;
     setState(() {
+      preparing = false;
       snapshot = null;
       message = reason;
       busy = false;
@@ -167,8 +171,6 @@ class _MojuState extends State<Moju> {
     super.dispose();
   }
 
-  final navigator = GlobalKey<NavigatorState>();
-
   Future<void> _screen(bool active) async {
     try {
       await WakelockPlus.toggle(enable: active);
@@ -177,43 +179,7 @@ class _MojuState extends State<Moju> {
     }
   }
 
-  Future<void> _openTable() async {
-    final networks = await NetworkInterface.list(
-      type: InternetAddressType.IPv4,
-    );
-    if (!mounted) return;
-    final options = <InternetAddress, String>{
-      for (final network in networks)
-        if (!RegExp(
-          r'^(rmnet|pdp_ip|utun|tun[0-9]|ccmni|v4-rmnet|wwan|ipsec)',
-        ).hasMatch(network.name))
-          for (final ip in network.addresses)
-            if (privateAddress(ip) && !ip.isLoopback) ip: network.name,
-    };
-    if (options.isEmpty) {
-      leave('Active le Wi-Fi ou le partage de connexion puis réessaie.');
-      return;
-    }
-    final ip = options.length == 1
-        ? options.keys.first
-        : await showDialog<InternetAddress>(
-            context: navigator.currentContext!,
-            builder: (context) => SimpleDialog(
-              title: const Text('Choisis le Wi-Fi ou le point d’accès'),
-              children: [
-                for (final option in options.entries)
-                  SimpleDialogOption(
-                    onPressed: () => Navigator.pop(context, option.key),
-                    child: Text('${option.value}  ·  ${option.key.address}'),
-                  ),
-              ],
-            ),
-          );
-    if (!mounted) return;
-    if (ip == null) {
-      leave();
-      return;
-    }
+  Future<void> _openTable(InternetAddress ip) async {
     final files = <String, List<int>>{};
     for (final asset in TableServer.assets.entries) {
       final bytes = await rootBundle.load(asset.value.$1);
@@ -225,11 +191,25 @@ class _MojuState extends State<Moju> {
     if (!mounted) return;
     final table = TableServer(update, deck: deck);
     host = table;
-    await table.start(bind: ip, files: files);
+    try {
+      await table.start(bind: ip, files: files);
+    } catch (_) {
+      table.close();
+      if (host == table) host = null;
+      rethrow;
+    }
     if (mounted && host == table) unawaited(_screen(true));
   }
 
   Future<void> connect(bool create) async {
+    if (busy || preparing) return;
+    if (create && !kIsWeb) {
+      setState(() {
+        preparing = true;
+        message = '';
+      });
+      return;
+    }
     setState(() {
       busy = true;
       message = '';
@@ -239,50 +219,45 @@ class _MojuState extends State<Moju> {
         await webConnect(create);
         return;
       }
-      if (create) {
-        await _openTable();
-      } else {
-        final ip = InternetAddress.tryParse(address.trim());
-        if (ip == null ||
-            ip.type != InternetAddressType.IPv4 ||
-            !RegExp(r'^\d{6}$').hasMatch(code.trim())) {
-          leave('Adresse IPv4 ou code invalide.');
-          return;
-        }
-        transport = HttpClient()
-          ..connectionTimeout = const Duration(seconds: 8);
-        final socket = await WebSocket.connect(
-          'ws://${ip.address}:8732/${code.trim()}',
-          customClient: transport,
-        ).timeout(const Duration(seconds: 10));
-        if (!mounted) {
-          await socket.close();
-          return;
-        }
-        client = socket;
-        socket.pingInterval = const Duration(seconds: 10);
-        void lost() {
-          if (mounted && client == socket) {
-            leave('Table fermée ou code incorrect.');
-          }
-        }
-
-        handshake = Timer(const Duration(seconds: 8), lost);
-        socket.listen(
-          (data) {
-            if (client != socket) return;
-            try {
-              final state = decodeTable(data);
-              handshake?.cancel();
-              update(state);
-            } catch (_) {
-              lost();
-            }
-          },
-          onError: (Object _) => lost(),
-          onDone: lost,
-        );
+      final ip = InternetAddress.tryParse(address.trim());
+      if (ip == null ||
+          ip.type != InternetAddressType.IPv4 ||
+          !RegExp(r'^\d{6}$').hasMatch(code.trim())) {
+        leave('Adresse IPv4 ou code invalide.');
+        return;
       }
+      transport = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+      final socket = await WebSocket.connect(
+        'ws://${ip.address}:8732/${code.trim()}',
+        customClient: transport,
+      ).timeout(const Duration(seconds: 10));
+      if (!mounted) {
+        await socket.close();
+        return;
+      }
+      client = socket;
+      socket.pingInterval = const Duration(seconds: 10);
+      void lost() {
+        if (mounted && client == socket) {
+          leave('Table fermée ou code incorrect.');
+        }
+      }
+
+      handshake = Timer(const Duration(seconds: 8), lost);
+      socket.listen(
+        (data) {
+          if (client != socket) return;
+          try {
+            final state = decodeTable(data);
+            handshake?.cancel();
+            update(state);
+          } catch (_) {
+            lost();
+          }
+        },
+        onError: (Object _) => lost(),
+        onDone: lost,
+      );
     } catch (_) {
       if (mounted) leave('Connexion impossible. Vérifiez le réseau local.');
     }
@@ -293,7 +268,6 @@ class _MojuState extends State<Moju> {
     final state = snapshot;
 
     return MaterialApp(
-      navigatorKey: navigator,
       title: 'Moju',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -344,7 +318,13 @@ class _MojuState extends State<Moju> {
                   ? Intro(finishIntro)
                   : Center(
                       child: SingleChildScrollView(
-                        key: ValueKey(state == null ? joining : state['round']),
+                        key: ValueKey(
+                          preparing
+                              ? 'setup'
+                              : state == null
+                              ? joining
+                              : state['round'],
+                        ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 16,
@@ -354,7 +334,7 @@ class _MojuState extends State<Moju> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Brand(state == null && !joining),
+                              Brand(state == null && !joining && !preparing),
                               const SizedBox(height: 18),
                               Container(
                                 padding: const EdgeInsets.all(16),
@@ -370,7 +350,14 @@ class _MojuState extends State<Moju> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (busy)
+                                    if (preparing)
+                                      HostSetup(
+                                        start: _openTable,
+                                        discover: widget.discover,
+                                        cancel: leave,
+                                        solo: practice,
+                                      )
+                                    else if (busy)
                                       const LinearProgressIndicator()
                                     else if (state == null) ...[
                                       if (!joining) ...[
@@ -548,7 +535,7 @@ class _MojuState extends State<Moju> {
                                   ],
                                 ),
                               ),
-                              if (state == null && !busy) ...[
+                              if (state == null && !busy && !preparing) ...[
                                 const SizedBox(height: 24),
                                 const Signature(),
                               ],
